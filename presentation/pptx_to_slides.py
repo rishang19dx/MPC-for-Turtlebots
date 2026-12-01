@@ -24,6 +24,9 @@ DRIVE = {  # asset file name -> Drive file id (link-shared slide-assets folder)
     "ext_dynamic.png": "1C5hn9AwSe9wAf_Kv_tE6RPxroSmlJCwn",
     "ext_pathfollow.png": "1YAwn-LmTMWAZPkD699Wk4MrABgeh9s1Y",
     "ext_solvers.png": "13J9tjxPRr_fhVlDTunE__vUHunc_gPWl",
+    "realtime.png": "1yt1GNm4iV-12ws1CH0JvE4mkweWes50V",
+    "arch_tb4.png": "1BIwMY6RIBiK_3YAMhGREYKcjpcfhMfs8",
+    "logo_gazebo.png": "1k1m5c8wuCiqIGqQBk-kjRn7cIAObjWvT",
 }
 
 

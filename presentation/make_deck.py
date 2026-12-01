@@ -173,7 +173,7 @@ picture(s, os.path.join(MEDIA, "nmpc_horizon.gif"), 444, 46, box=(268, 262))
 caption(s, 448, 318, 260, "NMPC-CBF tracking a random spline: blue dots are the predicted horizon, dotted circles the LiDAR obstacles (3× speed).", h=34)
 textbox(s, 36, 40, 390, 16, "AR-521  ·  CONTROL FOR ROBOTIC SYSTEMS", size=9.5, color=SALMON, bold=True)
 textbox(s, 36, 62, 395, 70, ["NMPC Trajectory Tracking"], size=27, color=WHITE, font=HEAD, bold=True, spacing=1.0)
-textbox(s, 36, 100, 395, 44, "with LiDAR obstacle avoidance on a TurtleBot3 Burger", size=15.5, color=PALE, font=HEAD, spacing=1.05)
+textbox(s, 36, 100, 395, 44, "with LiDAR obstacle avoidance, from TurtleBot3 simulation to a TurtleBot 4", size=15.5, color=PALE, font=HEAD, spacing=1.05)
 textbox(s, 36, 160, 380, 50, "A CasADi + IPOPT controller with control-barrier-function constraints, benchmarked against three classical tracking laws in simulation and Gazebo.", size=11, color=PALE, spacing=1.2)
 textbox(s, 36, 252, 180, 14, "PRESENTED BY", size=8, color=SALMON, bold=True)
 textbox(s, 36, 266, 190, 24, "Rishang Yadav", size=16, color=WHITE, font=HEAD, bold=True)
@@ -183,13 +183,13 @@ textbox(s, 36, 362, 390, 16, "Indian Institute of Technology Mandi  ·  End-seme
 notes(s, """[0:30]
 Good morning. I'm Rishang Yadav, and this is my end-semester project for AR-521, Control for Robotic Systems.
 
-The task: make a TurtleBot3 Burger follow a moving reference trajectory while avoiding obstacles it only sees through its LiDAR. I built a nonlinear model predictive controller with control-barrier-function obstacle constraints, and compared it fairly against three classical tracking controllers.
+The task: make a differential-drive TurtleBot follow a moving reference trajectory while avoiding obstacles it only sees through its LiDAR. The study is done on a simulated TurtleBot3 Burger, and the same code drives our TurtleBot 4. I built a nonlinear model predictive controller with control-barrier-function obstacle constraints, and compared it fairly against three classical tracking controllers.
 
 [Point at the GIF] This is the controller running. The blue dots are its plan for the next two seconds, and the dotted circles are the obstacles as the LiDAR perceives them.""")
 
 # ================================================================ 2 Problem
 s = content_slide("1  ·  Problem", "Track a moving reference, miss what the LiDAR sees",
-                  cites="Problem statement, AR-521 end-semester project. Robot: ROBOTIS TurtleBot3 Burger (LDS-02 LiDAR, OpenCR, Raspberry Pi).")
+                  cites="Problem statement, AR-521 end-semester project. Simulation: ROBOTIS TurtleBot3 Burger model. Hardware: TurtleBot 4 (iRobot Create 3 base, RPLIDAR A1, Raspberry Pi 4).")
 item(s, 36, 92, 300, 1, "Moving references",
      "Circle, figure-8, Lissajous, random splines and point-to-point, starting from random poses (±0.2 m, ±π/6).")
 item(s, 36, 170, 300, 2, "Real actuator limits",
@@ -332,25 +332,42 @@ None of them knows about obstacles, so in obstacle runs each one is wrapped in a
 [Point at the callout] The fairness rules matter for the conclusions. Same limits, same sampling, same feedback, same barrier, and every controller got the same tuning budget of 24 grid points on held-out seeds before the gains were frozen.""")
 
 # ================================================================ 7 Architecture
-s = content_slide("4  ·  System", "One ROS 2 stack: simulator, Gazebo, robot")
-picture(s, os.path.join(A, "arch.png"), 36, 72, w=648)
-textbox(s, 36, 346, 600, 28, "Only the robot-side box changes between Gazebo and the Burger. Delay compensation integrates the model forward through commands already sent; watchdogs, a proximity stop and a 0.3 s relay timeout guard the loop.", size=9, color=BODY, spacing=1.1)
+s = content_slide("4  ·  System", "One ROS 2 stack: Gazebo and the TurtleBot 4")
+picture(s, os.path.join(A, "arch_tb4.png"), 36, 70, w=648)
+textbox(s, 36, 352, 610, 24, "Only the robot-side box changes between Gazebo (TurtleBot3 Burger model) and the TurtleBot 4. On the robot, only the relay is ours; its drivers start at boot.", size=9, color=BODY, spacing=1.1)
 notes(s, """[0:50]
-This is the software. Everything above the line runs on the laptop, everything below on the robot's Raspberry Pi, or in Gazebo.
+This is the software. Everything above the line runs on the laptop, everything below on the TurtleBot 4, or in Gazebo for the simulation study.
 
-The LiDAR scan goes to the obstacle extractor, which segments it, fits circles, transforms them into the odom frame at the scan's timestamp, and inflates them by the robot radius.
+The TurtleBot 4's LiDAR scan goes to the obstacle extractor, which segments it, fits circles, transforms them into the odom frame at the scan's timestamp, and inflates them by the robot's 17-centimetre radius. RViz shows the reference, the predicted horizon, the path and the obstacles live.
 
 The tracking controller runs at 10 Hz. It predicts the robot's state forward to compensate for delay, runs whichever controller is selected, applies the shared saturation, and checks watchdogs.
 
-[Point at the relay] The stock TurtleBot3 driver has no command timeout; if Wi-Fi drops, the robot keeps driving. So a small relay on the Pi stops the robot if commands are older than 0.3 seconds.
+[Point at the relay] The relay is the only node of ours on the robot. If Wi-Fi drops, it stops the robot when commands are older than 0.3 seconds, and it forwards our commands to the base. [Point at the discovery server] The TurtleBot 4 uses a Fast DDS discovery server, so the laptop registers with it to see the robot's topics.
 
-The same core Python package, with 29 unit and closed-loop tests, runs in the fast simulator, in Gazebo and on the robot.""")
+The same core Python package, with 39 unit and closed-loop tests, runs in the fast simulator, in Gazebo and on the robot.""")
+
+# ================================================================ 7b Real-time control
+s = content_slide("4  ·  System", "Real-time control: one 100 ms cycle",
+                  cites="Rates measured on robot1: /robot1/odom 20.0 Hz, /robot1/scan 7.7 Hz. Solve times: warm-started IPOPT, NMPC-CBF N = 20, 6,254 serial solves (results/tables/solve_time.md).")
+picture(s, os.path.join(A, "realtime.png"), 36, 74, w=648)
+notes(s, """[0:55]
+How the robot is actually controlled in real time.
+
+A timer on the laptop fires every 100 milliseconds. [Point at step 1] It takes whatever odometry and obstacle list arrived last; it never waits for a message. Odometry comes at 20 Hz from the Create 3 base, the LiDAR at 7.7 Hz.
+
+[Step 2] Commands take time to reach the wheels, so the controller predicts where the robot will be when this command lands, by integrating the model through the commands it has already sent. The delay comes from a step test on the robot.
+
+[Step 3] Then the NMPC plans the next two seconds with the obstacle constraints, warm-started from the previous plan, so it usually needs only a few iterations. [Steps 4 to 6] Only the first input is used: it is saturated with the same limits as every other controller, sent over Wi-Fi, and the relay on the robot passes it to the base.
+
+[Point at the bar] The solve takes 10 milliseconds at the median and 21 at the 99th percentile, so most of the 100-millisecond period is headroom. The solver is capped at 80 milliseconds so it can never overrun.
+
+[Point at the bottom row] And five things stop the robot if anything goes wrong: solver fallback, stale-data watchdogs, a proximity stop, the relay's Wi-Fi timeout, and the operator's e-stop.""")
 
 # ================================================================ 8 Protocol
 s = content_slide("5  ·  Experiments", "Protocol: three tiers, paired seeds")
 tiers = [(36, "icon_chart.png", "Kinematic simulator", "Statistical bulk: 30 paired seeds per cell. Suites for tracking, robustness (delay, noise, wheel mismatch, offsets), obstacles, horizon, γ and timing."),
-         (257, "icon_cube.png", "Gazebo", "Same seeds through the full ROS 2 pipeline: encoder odometry for feedback, LiDAR obstacle extraction, p3d ground truth for scoring only."),
-         (478, "icon_bot.png", "TurtleBot3 Burger", "Same nodes on the robot, relay on the Pi. Demonstration runs with taped ground truth; hardware evaluation is still in progress.")]
+         (257, "logo_gazebo.png", "Gazebo", "Same seeds through the full ROS 2 pipeline: encoder odometry for feedback, LiDAR obstacle extraction, p3d ground truth for scoring only."),
+         (478, "icon_bot.png", "TurtleBot 4", "Same laptop nodes over Wi-Fi, relay on the robot; its own limits (0.31 m/s), Burger reference speeds. Hardware evaluation is in progress.")]
 for x, icon, head, body in tiers:
     rect(s, x, 84, 206, 166, WHITE, line="e1e5ea", radius=0.06)
     picture(s, os.path.join(A, icon), x + 14, 98, w=34)
@@ -369,7 +386,7 @@ The kinematic simulator provides the statistics: 30 paired seeds per cell, acros
 
 Gazebo replays the same seeds through the real software stack, with wheel-encoder odometry as feedback and the LiDAR pipeline in the loop; Gazebo's perfect pose is used only for scoring.
 
-The hardware tier uses the same nodes; those runs are demonstrations and are still being completed, so I won't claim numbers from them today.
+The hardware tier is a TurtleBot 4, driven by the same laptop nodes; those runs are still being completed, so I won't claim numbers from them today.
 
 The design is paired: one seed fixes everything random, so differences between controllers are differences between controllers. I use paired Wilcoxon tests with Holm correction.""")
 
@@ -563,12 +580,12 @@ for x, icon, head, color, items_ in [
         "Time-parameterised tracking cuts a chord inside a detour; MPCC did not do better.",
         "Terminal cost only, no terminal set: stability is checked empirically, and the CBF slacks make safety soft.",
         "Circular obstacles; moving ones tested only in simulation, with a constant-velocity model.",
-        "Odometry-only localisation; hardware evaluation still to finish."]),
+        "Odometry-only localisation; TurtleBot 4 limits are approximate and hardware evaluation is still to finish."]),
     (372, "icon_rocket.png", "Next steps", BLUE, [
         "Wheel-scale adaptation on the robot, using the IMU heading.",
         "Velocity tracking in the ROS obstacle extractor, so prediction runs in Gazebo and on the robot.",
         "Restart the solver after a fallback brake (the Gazebo seed-6 failure).",
-        "Hardware runs: step-test dead time, drift vs tape-measured pose, sim vs Gazebo vs robot."])]:
+        "TurtleBot 4 runs: step-test dead time, drift vs tape-measured pose, sim vs Gazebo vs robot."])]:
     rect(s, x, 80, 312, 276, WHITE, line="e1e5ea", radius=0.04)
     picture(s, os.path.join(A, icon), x + 16, 94, w=30)
     textbox(s, x + 56, 99, 240, 20, head, size=13, color=NAVY, bold=True)

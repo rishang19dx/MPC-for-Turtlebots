@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+:root{--navy:#1b2130;--muted:#5e6778;--light:#f1f4f6;--acc:#d15539;--blue:#2a78d6}
+*{box-sizing:border-box;margin:0}
+body{width:1296px;height:560px;background:#fff;font-family:Lato,sans-serif;position:relative;overflow:hidden}
+.grp{position:absolute;border:2px dashed var(--navy);border-radius:16px}
+.glab{position:absolute;display:flex;gap:10px;align-items:center;font-weight:700;font-size:21px;color:var(--navy)}
+.glab img{height:40px;border-radius:4px}
+.box{position:absolute;background:var(--light);border:1.5px solid #c9d0db;border-radius:12px;padding:14px 16px}
+.box.acc{background:#fff;border:3px solid var(--acc)}
+.bt{display:flex;gap:10px;align-items:center;font-family:'JetBrains Mono';font-weight:700;font-size:19px;color:var(--navy)}
+.bt img{height:30px}
+.bs{margin-top:9px;font-size:16.5px;color:var(--muted);line-height:1.3}
+.pill{position:absolute;font-family:'JetBrains Mono';font-weight:500;font-size:15px;background:#fff;border:1px solid #c9d0db;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.badge{position:absolute;display:flex;gap:10px;align-items:center;font-size:16px;color:var(--muted);background:#fff;padding:0 8px}
+.badge img{height:30px}
+svg.arr{position:absolute;left:0;top:0}
+</style></head><body>
+<script src="icons.js"></script>
+<div class="grp" style="left:14px;top:14px;width:1268px;height:226px"></div>
+<div class="glab" style="left:34px;top:24px"><img src="logo_ros2_humble.png">Laptop · ROS 2 Humble · Wi-Fi</div>
+<div class="grp" style="left:14px;top:316px;width:1268px;height:230px"></div>
+<div class="glab" style="left:34px;top:498px"><span id="i2"></span>TurtleBot 4 “robot1” · Raspberry Pi 4 + iRobot Create 3 · 172.18.43.182</div>
+<div class="badge" style="left:1000px;top:500px"><img src="logo_gazebo.png">or Gazebo 11 (Burger model)</div>
+
+<div class="box" style="left:40px;top:72px;width:360px;height:150px"><div class="bt"><span id="b1"></span>obstacle_extractor</div><div class="bs">scan → segments → circle fit → tf2 at the scan stamp → inflate by the 0.17 m footprint</div></div>
+<div class="box acc" style="left:440px;top:72px;width:470px;height:150px"><div class="bt"><span id="b2"></span>tracking_controller · 10 Hz</div><div class="bs">delay compensation → <b style="color:var(--blue)">NMPC</b> | Kanayama | Samson | SMC <span style="white-space:nowrap">(+ CBF-QP)</span> → saturation → watchdogs</div></div>
+<div class="box" style="left:950px;top:72px;width:310px;height:150px"><div class="bt"><img src="logo_rviz.png" style="height:38px;border-radius:5px">RViz 2</div><div class="bs">reference, predicted horizon, driven path, obstacle circles, scan</div></div>
+
+<div class="box" style="left:40px;top:340px;width:250px;height:140px"><div class="bt"><span id="b3"></span>RPLIDAR A1</div><div class="bs">7.7 Hz, 0.33° beams, on the Pi</div></div>
+<div class="box" style="left:320px;top:340px;width:330px;height:140px"><div class="bt"><span id="b4"></span>Create 3 base</div><div class="bs">wheel encoders + IMU → odometry 20 Hz; executes velocity commands</div></div>
+<div class="box" style="left:690px;top:340px;width:280px;height:140px"><div class="bt"><span id="b5"></span>cmd_vel_relay</div><div class="bs">on the Pi · → /robot1/cmd_vel · 0.3 s timeout · e-stop</div></div>
+<div class="box" style="left:1000px;top:340px;width:260px;height:140px"><div class="bt"><span id="b6"></span>Discovery Server</div><div class="bs">Fast DDS, port 11811; every node, laptop included, registers here</div></div>
+
+<svg class="arr" width="1296" height="560"><defs>
+<marker id="mN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b2130"/></marker>
+<marker id="mB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a78d6"/></marker>
+<marker id="mA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d15539"/></marker>
+<marker id="mL" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a3"/></marker></defs>
+<g stroke-width="3" fill="none">
+<path d="M402 147 H434" stroke="#1b2130" marker-end="url(#mN)"/>
+<path d="M912 147 H944" stroke="#8a93a3" marker-end="url(#mL)"/>
+<path d="M165 340 V228" stroke="#1b2130" marker-end="url(#mN)"/>
+<path d="M380 340 V228" stroke="#8a93a3" marker-end="url(#mL)"/>
+<path d="M560 340 V228" stroke="#2a78d6" marker-end="url(#mB)"/>
+<path d="M830 224 V334" stroke="#d15539" marker-end="url(#mA)"/>
+<path d="M690 410 H656" stroke="#d15539" marker-end="url(#mA)"/></g></svg>
+<div class="pill" style="left:178px;top:264px">/robot1/scan</div>
+<div class="pill" style="left:394px;top:264px;color:#5e6778">/robot1/tf</div>
+<div class="pill" style="left:574px;top:264px;color:#2a78d6">/robot1/odom</div>
+<div class="pill" style="left:844px;top:264px;color:#d15539">/cmd_vel_safe</div>
+<div class="pill" style="left:640px;top:440px;color:#d15539;display:none">/robot1/cmd_vel</div>
+<div class="pill" style="left:654px;top:300px;color:#d15539;font-size:13px;border:none;background:none;display:none"></div>
+<script>
+const set=(id,k,c,s)=>document.getElementById(id).innerHTML=ic(k,c,s);
+set('i2','bot','#1b2130',26);
+set('b1','radar','#1b2130',26);set('b2','cpu','#d15539',26);set('b3','radar','#1b2130',26);set('b4','board','#1b2130',26);set('b5','shield','#1b2130',26);set('b6','route','#1b2130',26);
+</script></body></html>
