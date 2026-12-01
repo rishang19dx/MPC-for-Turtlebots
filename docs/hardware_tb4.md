@@ -1,7 +1,10 @@
 # Running the controller on the TurtleBot 4 (`robot1`)
 
 The robot is a TurtleBot 4 at **172.18.43.182** (`ssh ubuntu@172.18.43.182`). Its drivers start at
-boot and publish under `/robot1` on `ROS_DOMAIN_ID=1` with Fast DDS. Nothing is built on the robot:
+boot and publish under `/robot1` on `ROS_DOMAIN_ID=1` with Fast DDS, using a **Fast DDS Discovery
+Server** that runs on the robot (`fastdds discovery -i 2 -p 11811`, the TurtleBot 4 default setup).
+Its nodes only announce themselves to that server, so the laptop must join it as well:
+`source experiments/tb4_env.sh` in every laptop terminal (below). Nothing is built on the robot:
 the only node that runs there is the safety relay, copied over as one Python file. Everything else
 (LiDAR obstacle extraction, the 10 Hz controller, RViz, logging) runs on the laptop.
 
@@ -47,14 +50,17 @@ and asks for Enter before anything moves the robot. To do it by hand:
     ssh -t ubuntu@172.18.43.182 'bash -ic "python3 ~/cmd_vel_relay.py --ros-args -p out_topic:=/robot1/cmd_vel"'
     ```
 
-2. **Laptop terminal: environment and checks** (every new terminal).
+2. **Laptop terminal: environment and checks** (every new terminal, from the project root).
 
     ```bash
-    source ~/ar521_ws/install/setup.bash
-    export ROS_DOMAIN_ID=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    source experiments/tb4_env.sh          # domain 1, Fast DDS, joins the robot's discovery server
     ros2 topic list | grep robot1          # /robot1/odom, /robot1/scan, /robot1/tf must be there
-    timeout 5 ros2 topic hz /robot1/odom   # about 20 Hz
     ```
+
+    `tb4_env.sh` sets `ROS_DOMAIN_ID=1`, `RMW_IMPLEMENTATION=rmw_fastrtps_cpp`,
+    `ROS_LOCALHOST_ONLY=0` (your `~/.bashrc` sets it to 1), `ROS_DISCOVERY_SERVER=";;172.18.43.182:11811;"`
+    and a super-client profile (`config/fastdds_super_client_robot1.xml`, copied to `~/.ros/` because
+    Fast DDS will not load it from a path with a space), then restarts the `ros2` daemon.
 
 3. **E-stop terminal**, same environment, command typed and ready:
 
@@ -103,7 +109,8 @@ Logs: `~/tb3_mpc_logs/real/<date>_<time>_<run_name>.csv` on the laptop.
 
 | Symptom | Fix |
 | --- | --- |
-| Laptop sees no `/robot1/...` topics | same `ROS_DOMAIN_ID=1` and `RMW_IMPLEMENTATION=rmw_fastrtps_cpp` on both; same Wi-Fi subnet (172.18.43.x) |
+| Laptop sees no `/robot1/...` topics | `source experiments/tb4_env.sh` in that terminal (plain multicast discovery cannot see the robot); wait a few seconds and list again; `ping 172.18.43.182` |
+| Relay window shows "relay exited" | re-run the command it prints; on the robot, `pgrep -af cmd_vel_relay` shows whether it is running |
 | Controller log: "no tf for the LiDAR mount yet" | `/robot1/tf_static` not received; check `ros2 topic echo --once /robot1/tf_static` |
 | Robot does not move, relay running | wrong `out_topic` or message type; re-check `ros2 topic info -v /robot1/cmd_vel`; robot must be undocked |
 | Step test says "only N odometry messages" | environment not set in that terminal, or wrong `--ns` |
