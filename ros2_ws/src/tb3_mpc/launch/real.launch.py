@@ -3,8 +3,9 @@
 Defaults are the TurtleBot 4 "robot1" (namespaced /robot1/odom, /robot1/scan, /robot1/tf).
 TurtleBot3 Burger:  ros2 launch tb3_mpc real.launch.py robot_model:=burger namespace:=
 
-The controller publishes to /cmd_vel_safe; the on-robot ``robot.launch.py``
-relay forwards it to /cmd_vel with a timeout. Start the robot side FIRST.
+The controller publishes to /<namespace>/cmd_vel_safe (/cmd_vel_safe without one); the relay on the
+robot forwards it to the robot's cmd_vel with a timeout. Start the robot side FIRST.
+Second TurtleBot 4:  ros2 launch tb3_mpc real.launch.py namespace:=robot2
 
   ros2 launch tb3_mpc real.launch.py controller:=nmpc reference:='{"type": "figure8", "a": 0.8}'
 """
@@ -26,7 +27,7 @@ def launch_setup(context, *args, **kwargs):
     use_obstacles = lc("use_obstacles").lower() == "true"
     robot = lc("robot_model")
     ns = lc("namespace").strip("/")
-    # robot-side topics live under the namespace; /cmd_vel_safe, /obstacles, /estop stay global
+    # robot-side topics live under the namespace; /obstacles and /estop stay global
     remap = [(f"/{t}", f"/{ns}/{t}") for t in ("scan", "odom", "tf", "tf_static")] if ns else []
     # forward-sector proximity stop is measured from the LiDAR: larger body -> larger distance
     prox = {"burger": 0.13, "tb4": 0.25}.get(robot, 0.13)
@@ -42,7 +43,7 @@ def launch_setup(context, *args, **kwargs):
              parameters=[params_file, {
                  "controller": lc("controller"), "safety_filter": lc("safety_filter").lower() == "true",
                  "reference": lc("reference"), "ref_offset": offset,
-                 "use_obstacles": use_obstacles, "cmd_vel_topic": "/cmd_vel_safe",
+                 "use_obstacles": use_obstacles, "cmd_vel_topic": f"/{ns}/cmd_vel_safe" if ns else "/cmd_vel_safe",   # per robot: two TB4s never cross
                  "delay_compensation": float(lc("delay_compensation")),
                  "run_name": lc("run_name"), "log_dir": os.path.expanduser(lc("log_dir")),
                  "start_delay": 3.0, "robot_model": robot, "proximity_stop_distance": prox,
