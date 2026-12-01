@@ -10,7 +10,7 @@ CONTROLLER_NAMES = ("nmpc", "kanayama", "samson", "smc")
 
 
 def make_controller(name: str, params: dict | None = None, dt: float = 0.1,
-                    safety_filter: bool = False, max_obstacles: int = 8):
+                    safety_filter: bool = False, max_obstacles: int = 8, limits=None):
     """Factory used by the ROS node and the benchmark scripts.
 
     ``params`` holds the gains / NMPC config fields for the chosen controller.
@@ -18,6 +18,8 @@ def make_controller(name: str, params: dict | None = None, dt: float = 0.1,
     obstacles inside its own optimisation and ignores this flag).
     """
     params = dict(params or {})
+    if limits is not None and name in ("nmpc", "mpcc"):
+        params.setdefault("limits", limits)
     if name == "nmpc":
         params.setdefault("dt", dt)
         params.setdefault("max_obstacles", max_obstacles)
@@ -35,5 +37,7 @@ def make_controller(name: str, params: dict | None = None, dt: float = 0.1,
     else:
         raise ValueError(f"unknown controller {name!r}; choose from {CONTROLLER_NAMES}")
     if safety_filter:
-        ctrl = FilteredController(ctrl, CBFSafetyFilter(max_obstacles=max_obstacles))
+        filt = (CBFSafetyFilter(max_obstacles=max_obstacles) if limits is None
+                else CBFSafetyFilter(max_obstacles=max_obstacles, limits=limits))
+        ctrl = FilteredController(ctrl, filt)
     return ctrl

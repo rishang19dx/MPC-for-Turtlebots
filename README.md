@@ -184,22 +184,24 @@ Reference specs (JSON) are `circle`, `figure8`, `sinusoid`, `lissajous`,
 `"goal"`, given in the reference frame). `ref_offset` sets where the robot
 starts relative to the start of the reference.
 
-## Tier 3 — Real TurtleBot3
+## Tier 3 — Real robot
 
 On the robot (Pi), start this **first**:
 
 ```bash
 export TURTLEBOT3_MODEL=burger LDS_MODEL=LDS-02 ROS_DOMAIN_ID=<unique>
 ros2 topic info -v /cmd_vel                       # Twist or TwistStamped?
-ros2 launch tb3_mpc robot.launch.py out_stamped:=false
+ros2 launch tb3_mpc robot.launch.py bringup:=true out_topic:=/cmd_vel out_stamped:=false
 ```
 
-Then on the laptop:
+Then on the laptop (Burger: un-namespaced topics, so override the TurtleBot 4 defaults; step test with `--ns ''`):
 
 ```bash
-ros2 launch tb3_mpc real.launch.py controller:=nmpc reference:='{"type": "figure8", "a": 0.8}'
+ros2 launch tb3_mpc real.launch.py robot_model:=burger namespace:= controller:=nmpc reference:='{"type": "figure8", "a": 0.8}'
 ros2 topic pub --once /estop std_msgs/msg/Bool "{data: true}"     # emergency stop
 ```
+
+TurtleBot 4 (`robot1`, 172.18.43.182): the hardware launch files default to it; see [docs/hardware_tb4.md](docs/hardware_tb4.md) and run `experiments/tb4_session.sh` to open the session terminals.
 
 Work through the hardware checklist in [PLAN.md](PLAN.md) before the first run:
 chrony, multicast, the `cmd_vel` message type, the latency step test and the

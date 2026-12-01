@@ -39,6 +39,14 @@ class RobotLimits:
 
 BURGER = RobotLimits()
 
+# TurtleBot 4 (iRobot Create 3 base). Approximate values from the Create 3 / TurtleBot 4
+# specifications -- confirm on the robot before relying on them. Rate limits are kept at the
+# Burger's engineering choices.
+TB4 = RobotLimits(v_max=0.306, v_min=-0.306, w_max=1.9, wheel_separation=0.235,
+                  wheel_radius=0.036, robot_radius=0.171)
+
+ROBOTS = {"burger": BURGER, "tb4": TB4}
+
 
 def wrap_angle(a):
     """Wrap angle(s) to (-pi, pi]."""

@@ -16,10 +16,12 @@ from __future__ import annotations
 
 import argparse
 import csv
+import sys
 import time
 
 import numpy as np
 import rclpy
+from rclpy.utilities import remove_ros_args
 from geometry_msgs.msg import Twist, TwistStamped
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
@@ -35,8 +37,9 @@ class StepTest(Node):
         self.pub = self.create_publisher(TwistStamped if a.stamped else Twist, a.topic, 1)
         self.odom = []   # (t_recv, t_stamp, v, w)
         self.scan_t = []
-        self.create_subscription(Odometry, "/odom", self.on_odom, 50)
-        self.create_subscription(LaserScan, "/scan", lambda m: self.scan_t.append(self.now()),
+        ns = f"/{a.ns.strip('/')}" if a.ns.strip("/") else ""
+        self.create_subscription(Odometry, f"{ns}/odom", self.on_odom, 50)
+        self.create_subscription(LaserScan, f"{ns}/scan", lambda m: self.scan_t.append(self.now()),
                                  qos_profile_sensor_data)
 
     def now(self):
@@ -68,9 +71,10 @@ def main():
     ap.add_argument("--topic", default="/cmd_vel_safe")
     ap.add_argument("--stamped", action="store_true")
     ap.add_argument("--out", default="step_test.csv")
-    a = ap.parse_args()
-    assert 0 < a.v <= 0.22, "step must be within the Burger's limits"
-    rclpy.init()
+    ap.add_argument("--ns", default="robot1", help="robot topic namespace ('' for an un-namespaced Burger)")
+    a = ap.parse_args(remove_ros_args(sys.argv)[1:])   # --ros-args -r /odom:=... are for rclpy
+    assert 0 < a.v <= 0.22, "keep the step within the Burger's 0.22 m/s so both robots are tested alike"
+    rclpy.init(args=sys.argv)
     node = StepTest(a)
     t_step = None
     t_start = time.time()
@@ -93,6 +97,9 @@ def main():
             node.send(0.0)
             time.sleep(0.02)
     od = np.array(node.odom)
+    if len(od) < 10:
+        sys.exit(f"only {len(od)} odometry messages received: is the robot up, and is the odom topic "
+                 "namespace right (--ns robot1, or --ns '' for a Burger)?")
     with open(a.out, "w", newline="") as f:
         csv.writer(f).writerows([["t_recv", "t_stamp", "v", "w"], *od.tolist()])
     rate = 1 / np.median(np.diff(od[:, 0]))

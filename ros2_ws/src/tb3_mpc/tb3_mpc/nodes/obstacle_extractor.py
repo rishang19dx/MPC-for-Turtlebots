@@ -22,7 +22,7 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
 from tb3_mpc.core import lidar
-from tb3_mpc.core.model import BURGER
+from tb3_mpc.core.model import ROBOTS
 from tb3_mpc.nodes.common import declare_dataclass_params, yaw_from_quat
 
 
@@ -32,7 +32,9 @@ class ObstacleExtractor(Node):
         self.declare_parameter("fixed_frame", "odom")
         self.declare_parameter("robot_frame", "base_footprint")
         self.declare_parameter("inflation_margin", 0.05)
+        self.declare_parameter("robot_model", "burger")   # burger | tb4: footprint radius for inflation
         self.declare_parameter("max_obstacles", 8)
+        self.declare_parameter("self_filter_range", 0.0)   # m; ignore returns closer than this (robot's own body)
         self.params = lidar.LidarParams(**declare_dataclass_params(self, "lidar", lidar.LidarParams))
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self, spin_thread=True)
@@ -99,8 +101,9 @@ class ObstacleExtractor(Node):
 
     def process(self, msg: LaserScan, T):
         fixed = self.get_parameter("fixed_frame").value
+        r_min = max(msg.range_min, self.get_parameter("self_filter_range").value)
         circ = lidar.extract_circles(msg.ranges, msg.angle_min, msg.angle_increment,
-                                     msg.range_min, msg.range_max, self.params)
+                                     r_min, msg.range_max, self.params)
         if self.eval_writer is not None:
             self.evaluate(msg, circ)
         tx, ty = T.transform.translation.x, T.transform.translation.y
@@ -109,7 +112,7 @@ class ObstacleExtractor(Node):
         if len(circ):
             circ = np.column_stack([tx + c * circ[:, 0] - s * circ[:, 1],
                                     ty + s * circ[:, 0] + c * circ[:, 1],
-                                    circ[:, 2] + BURGER.robot_radius
+                                    circ[:, 2] + ROBOTS[self.get_parameter("robot_model").value].robot_radius
                                     + self.get_parameter("inflation_margin").value])
         circ = lidar.nearest_k(circ, np.array([tx, ty]), self.get_parameter("max_obstacles").value)
         out = Float32MultiArray()

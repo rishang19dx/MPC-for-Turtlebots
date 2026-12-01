@@ -32,14 +32,16 @@ from nav_msgs.msg import Odometry
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.time import Time
 from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool, Float32MultiArray, Float64MultiArray
+from tf2_ros import Buffer, TransformException, TransformListener
 from nav_msgs.msg import Path
 
 from tb3_mpc.core import make_controller
 from tb3_mpc.core.controllers import KanayamaGains, SamsonGains, SMCGains, tracking_error
-from tb3_mpc.core.model import BURGER, rk4_step, saturate
+from tb3_mpc.core.model import ROBOTS, rk4_step, saturate
 from tb3_mpc.core.nmpc import NMPCConfig
 from tb3_mpc.core.references import make_reference
 from tb3_mpc.core.scenarios import reference_frame_in
@@ -55,6 +57,7 @@ class TrackingController(Node):
         super().__init__("tracking_controller")
         p = self.declare_parameter
         p("controller", "nmpc")                 # nmpc | kanayama | samson | smc
+        p("robot_model", "burger")              # burger | tb4 (limits, footprint)
         p("safety_filter", False)               # CBF-QP filter for baselines
         p("rate_hz", 10.0)
         p("reference", '{"type": "figure8"}')   # JSON spec, see core.references.make_reference
@@ -71,6 +74,8 @@ class TrackingController(Node):
         p("obstacle_timeout", 0.6)
         p("proximity_stop_distance", 0.13)      # m from LiDAR, forward sector
         p("proximity_sector_deg", 30.0)
+        p("robot_frame", "base_footprint")      # base frame the proximity sector is measured in
+        p("self_filter_range", 0.0)             # m; ignore LiDAR returns closer than this (robot's own body)
         p("delay_compensation", 0.0)            # s; 0 disables forward prediction
         p("log_dir", os.path.expanduser("~/tb3_mpc_logs"))
         p("ground_truth_topic", "")             # sim only, e.g. /ground_truth (p3d); logged, never used for control
@@ -78,6 +83,11 @@ class TrackingController(Node):
         g = lambda n: self.get_parameter(n).value  # noqa: E731
 
         self.ctrl_name = g("controller")
+        # LiDAR mounting yaw relative to the base (TurtleBot 4 mounts it rotated); looked up once from tf
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self, spin_thread=True)
+        self.scan_yaw = None
+        self.lim = ROBOTS[g("robot_model")]
         self.dt = 1.0 / g("rate_hz")
         nmpc_p = declare_dataclass_params(self, "nmpc", NMPCConfig)
         gains = {
@@ -90,7 +100,8 @@ class TrackingController(Node):
             params["dt"] = self.dt
         self.controller = make_controller(self.ctrl_name, params, dt=self.dt,
                                           safety_filter=g("safety_filter"),
-                                          max_obstacles=int(nmpc_p.get("max_obstacles", 8)))
+                                          max_obstacles=int(nmpc_p.get("max_obstacles", 8)),
+                                          limits=self.lim)
         self.get_logger().info(f"controller={getattr(self.controller, 'name', self.ctrl_name)} "
                                f"dt={self.dt:.3f}s")
 
@@ -169,11 +180,22 @@ class TrackingController(Node):
             self.obstacles = (self.now(), o)
 
     def on_scan(self, msg: LaserScan):
+        if self.scan_yaw is None:
+            try:
+                T = self.tf_buffer.lookup_transform(self.get_parameter("robot_frame").value,
+                                                    msg.header.frame_id, Time())
+                self.scan_yaw = yaw_from_quat(T.transform.rotation)
+                self.get_logger().info(f"LiDAR frame '{msg.header.frame_id}' yaw {math.degrees(self.scan_yaw):.1f} deg")
+            except TransformException as err:
+                self.get_logger().warn(f"no tf for the LiDAR mount yet ({str(err)[:80]}); proximity stop inactive",
+                                       throttle_duration_sec=2.0)
+                return
         r = np.asarray(msg.ranges, float)
-        ang = msg.angle_min + msg.angle_increment * np.arange(len(r))
+        ang = msg.angle_min + msg.angle_increment * np.arange(len(r)) + self.scan_yaw   # in the base frame
         ang = (ang + np.pi) % (2 * np.pi) - np.pi
         sector = np.radians(self.get_parameter("proximity_sector_deg").value)
-        valid = np.isfinite(r) & (r > max(msg.range_min, 0.05)) & (np.abs(ang) < sector)
+        r_min = max(msg.range_min, 0.05, self.get_parameter("self_filter_range").value)
+        valid = np.isfinite(r) & (r > r_min) & (np.abs(ang) < sector)
         with self.lock:
             self.front_min = float(r[valid].min()) if valid.any() else math.inf
 
@@ -280,7 +302,7 @@ class TrackingController(Node):
             self.controller.observe(x_meas)   # online wheel-scale identification sees the measurement
         x_plan, lead = self.compensate(x_meas, odom[0], t_now)
         u_raw, info = self.controller.compute(t + lead, x_plan, self.ref, obs_list)
-        u = saturate(u_raw, BURGER, u_prev=self.u_sent, dt=self.dt)
+        u = saturate(u_raw, self.lim, u_prev=self.u_sent, dt=self.dt)
         if front_min < self.get_parameter("proximity_stop_distance").value and u[0] > 0:
             u[0] = 0.0
             self.get_logger().warn(f"proximity stop ({front_min:.2f} m)", throttle_duration_sec=1.0)

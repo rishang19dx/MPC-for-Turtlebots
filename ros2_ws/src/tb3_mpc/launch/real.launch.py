@@ -1,5 +1,8 @@
 """Laptop side of a real-robot run: obstacle extractor + tracking controller (+ RViz).
 
+Defaults are the TurtleBot 4 "robot1" (namespaced /robot1/odom, /robot1/scan, /robot1/tf).
+TurtleBot3 Burger:  ros2 launch tb3_mpc real.launch.py robot_model:=burger namespace:=
+
 The controller publishes to /cmd_vel_safe; the on-robot ``robot.launch.py``
 relay forwards it to /cmd_vel with a timeout. Start the robot side FIRST.
 
@@ -21,9 +24,20 @@ def launch_setup(context, *args, **kwargs):
     params_file = os.path.join(pkg, "config", "tb3_mpc.yaml")
     offset = [float(v) for v in lc("ref_offset").split(",")]
     use_obstacles = lc("use_obstacles").lower() == "true"
+    robot = lc("robot_model")
+    ns = lc("namespace").strip("/")
+    # robot-side topics live under the namespace; /cmd_vel_safe, /obstacles, /estop stay global
+    remap = [(f"/{t}", f"/{ns}/{t}") for t in ("scan", "odom", "tf", "tf_static")] if ns else []
+    # forward-sector proximity stop is measured from the LiDAR: larger body -> larger distance
+    prox = {"burger": 0.13, "tb4": 0.25}.get(robot, 0.13)
+    base = {"burger": "base_footprint", "tb4": "base_link"}.get(robot, "base_footprint")
+    # TurtleBot 4: the LiDAR plate's standoff posts appear in the scan a few cm out
+    self_filter = {"burger": 0.0, "tb4": 0.20}.get(robot, 0.0)
     return [
         Node(package="tb3_mpc", executable="obstacle_extractor", output="screen",
-             parameters=[params_file], condition=IfCondition(lc("use_obstacles"))),
+             parameters=[params_file, {"robot_model": robot, "robot_frame": base,
+                                       "self_filter_range": self_filter}], remappings=remap,
+             condition=IfCondition(lc("use_obstacles"))),
         Node(package="tb3_mpc", executable="tracking_controller", output="screen",
              parameters=[params_file, {
                  "controller": lc("controller"), "safety_filter": lc("safety_filter").lower() == "true",
@@ -31,16 +45,19 @@ def launch_setup(context, *args, **kwargs):
                  "use_obstacles": use_obstacles, "cmd_vel_topic": "/cmd_vel_safe",
                  "delay_compensation": float(lc("delay_compensation")),
                  "run_name": lc("run_name"), "log_dir": os.path.expanduser(lc("log_dir")),
-                 "start_delay": 3.0,
-             }]),
+                 "start_delay": 3.0, "robot_model": robot, "proximity_stop_distance": prox,
+                 "robot_frame": base, "self_filter_range": self_filter,
+             }], remappings=remap),
         Node(package="rviz2", executable="rviz2", arguments=["-d", os.path.join(pkg, "rviz", "tb3_mpc.rviz")],
-             condition=IfCondition(lc("rviz"))),
+             remappings=remap, condition=IfCondition(lc("rviz"))),
     ]
 
 
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("controller", default_value="nmpc"),
+        DeclareLaunchArgument("robot_model", default_value="tb4", description="tb4 | burger"),
+        DeclareLaunchArgument("namespace", default_value="robot1", description="robot topic namespace ('' for none)"),
         DeclareLaunchArgument("safety_filter", default_value="false"),
         DeclareLaunchArgument("reference", default_value='{"type": "figure8", "a": 0.8}'),
         DeclareLaunchArgument("ref_offset", default_value="0.0,0.0,0.0"),
