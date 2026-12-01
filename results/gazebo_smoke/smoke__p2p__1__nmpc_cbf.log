@@ -1,0 +1,64 @@
+[INFO] [launch]: All log files can be found below /home/rishang/.ros/log/2026-11-17-16-41-16-095952-rishis-ubuntu-17577
+[INFO] [launch]: Default logging verbosity is set to INFO
+urdf_file_name : turtlebot3_burger.urdf
+[INFO] [gzserver-1]: process started with pid [17598]
+[INFO] [robot_state_publisher-2]: process started with pid [17600]
+[INFO] [tracking_controller-3]: process started with pid [17602]
+[INFO] [spawn_entity.py-4]: process started with pid [17604]
+[INFO] [obstacle_spawner-5]: process started with pid [17606]
+[INFO] [obstacle_extractor-6]: process started with pid [17608]
+[robot_state_publisher-2] [INFO] [1794913877.670215015] [robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-2] [INFO] [1794913877.671784377] [robot_state_publisher]: got segment base_link
+[robot_state_publisher-2] [INFO] [1794913877.671836339] [robot_state_publisher]: got segment base_scan
+[robot_state_publisher-2] [INFO] [1794913877.671859329] [robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-2] [INFO] [1794913877.671880240] [robot_state_publisher]: got segment imu_link
+[robot_state_publisher-2] [INFO] [1794913877.671899230] [robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-2] [INFO] [1794913877.671918184] [robot_state_publisher]: got segment wheel_right_link
+[spawn_entity.py-4] [INFO] [1794913878.837314831] [spawn_entity]: Spawn Entity started
+[spawn_entity.py-4] [INFO] [1794913878.838870312] [spawn_entity]: Loading entity XML from file /tmp/tb3_mpc_burger_gt.sdf
+[spawn_entity.py-4] [INFO] [1794913878.841781998] [spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-4] [INFO] [1794913878.843223576] [spawn_entity]: Waiting for service /spawn_entity
+[tracking_controller-3] [INFO] [1794913879.546851405] [tracking_controller]: controller=nmpc dt=0.100s
+[tracking_controller-3] [INFO] [1794913879.570517914] [tracking_controller]: logging to /home/rishang/Desktop/Insti_Stuff/Aug26-7th Sem/AR521/EndSemProject/results/gazebo_smoke/20261117_164119_smoke__p2p__1__nmpc_cbf.csv
+[spawn_entity.py-4] [INFO] [1794913879.854561795] [spawn_entity]: Calling service /spawn_entity
+[obstacle_spawner-5] [INFO] [1794913880.154710457] [obstacle_spawner]: spawned mpc_obstacle_0 at (-1.30, 1.47) r=0.13
+[gzserver-1] [INFO] [1794913880.410324678] [turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-4] [INFO] [1794913880.540749191] [spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [burger]
+[gzserver-1] [INFO] [1794913880.671023228] [turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1794913880.671113357] [turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1794913880.672770516] [turtlebot3_diff_drive]: Subscribed to [/cmd_vel]
+[gzserver-1] [INFO] [1794913880.676715110] [turtlebot3_diff_drive]: Advertise odometry on [/odom]
+[gzserver-1] [INFO] [1794913880.682528297] [turtlebot3_diff_drive]: Publishing odom transforms between [odom] and [base_footprint]
+[gzserver-1] [INFO] [1794913880.700632585] [turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1794913880.700694140] [turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[INFO] [spawn_entity.py-4]: process has finished cleanly [pid 17604]
+[obstacle_extractor-6] [WARN] [1794913880.795437389] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913880.796554306] [obstacle_extractor]: "odom" passed to lookupTransform argument target_frame does not exist. 
+[obstacle_spawner-5] [INFO] [1794913880.964232714] [obstacle_spawner]: spawned mpc_obstacle_1 at (-0.42, 1.16) r=0.18
+[obstacle_extractor-6] [WARN] [1794913882.934801614] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[tracking_controller-3] [INFO] [1794913884.839550042] [tracking_controller]: start: robot [-0.  0.  0.], ref start [0.027 0.117 0.494], duration 22.7s
+[obstacle_extractor-6] [WARN] [1794913884.940631138] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913886.949442976] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913888.952973766] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913890.974926263] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913893.194016784] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913895.206053892] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913897.214050985] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913899.219939739] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913901.226566869] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913903.229922339] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913905.234716238] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913907.245819428] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[obstacle_extractor-6] [WARN] [1794913909.248137770] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest
+[tracking_controller-3] [INFO] [1794913910.595902914] [tracking_controller]: finished; log: /home/rishang/Desktop/Insti_Stuff/Aug26-7th Sem/AR521/EndSemProject/results/gazebo_smoke/20261117_164119_smoke__p2p__1__nmpc_cbf.csv
+[INFO] [tracking_controller-3]: process has finished cleanly [pid 17602]
+[INFO] [launch]: process[tracking_controller-3] was required: shutting down launched system
+[INFO] [obstacle_extractor-6]: sending signal 'SIGINT' to process[obstacle_extractor-6]
+[INFO] [obstacle_spawner-5]: sending signal 'SIGINT' to process[obstacle_spawner-5]
+[INFO] [robot_state_publisher-2]: sending signal 'SIGINT' to process[robot_state_publisher-2]
+[INFO] [gzserver-1]: sending signal 'SIGINT' to process[gzserver-1]
+[robot_state_publisher-2] [INFO] [1794913910.911866250] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [robot_state_publisher-2]: process has finished cleanly [pid 17600]
+[INFO] [gzserver-1]: process has finished cleanly [pid 17598]
+[INFO] [obstacle_spawner-5]: process has finished cleanly [pid 17606]
+[INFO] [obstacle_extractor-6]: process has finished cleanly [pid 17608]

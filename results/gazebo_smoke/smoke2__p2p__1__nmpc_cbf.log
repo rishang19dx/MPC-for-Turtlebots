@@ -1,0 +1,63 @@
+[INFO] [launch]: All log files can be found below /home/rishang/.ros/log/2026-11-17-16-42-52-818855-rishis-ubuntu-18147
+[INFO] [launch]: Default logging verbosity is set to INFO
+urdf_file_name : turtlebot3_burger.urdf
+[INFO] [gzserver-1]: process started with pid [18167]
+[INFO] [robot_state_publisher-2]: process started with pid [18169]
+[INFO] [tracking_controller-3]: process started with pid [18171]
+[INFO] [spawn_entity.py-4]: process started with pid [18173]
+[INFO] [obstacle_spawner-5]: process started with pid [18175]
+[INFO] [obstacle_extractor-6]: process started with pid [18177]
+[robot_state_publisher-2] [INFO] [1794913974.331795120] [robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-2] [INFO] [1794913974.332206517] [robot_state_publisher]: got segment base_link
+[robot_state_publisher-2] [INFO] [1794913974.332257970] [robot_state_publisher]: got segment base_scan
+[robot_state_publisher-2] [INFO] [1794913974.332289006] [robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-2] [INFO] [1794913974.332319145] [robot_state_publisher]: got segment imu_link
+[robot_state_publisher-2] [INFO] [1794913974.332348038] [robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-2] [INFO] [1794913974.332376549] [robot_state_publisher]: got segment wheel_right_link
+[spawn_entity.py-4] [INFO] [1794913975.489214565] [spawn_entity]: Spawn Entity started
+[spawn_entity.py-4] [INFO] [1794913975.490066218] [spawn_entity]: Loading entity XML from file /tmp/tb3_mpc_burger_gt.sdf
+[spawn_entity.py-4] [INFO] [1794913975.492039481] [spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-4] [INFO] [1794913975.492780989] [spawn_entity]: Waiting for service /spawn_entity
+[tracking_controller-3] [INFO] [1794913976.263689553] [tracking_controller]: controller=nmpc dt=0.100s
+[tracking_controller-3] [INFO] [1794913976.283692741] [tracking_controller]: logging to /home/rishang/Desktop/Insti_Stuff/Aug26-7th Sem/AR521/EndSemProject/results/gazebo_smoke/20261117_164256_smoke2__p2p__1__nmpc_cbf.csv
+[spawn_entity.py-4] [INFO] [1794913976.502677089] [spawn_entity]: Calling service /spawn_entity
+[gzserver-1] [INFO] [1794913976.874535700] [turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-4] [INFO] [1794913977.024719112] [spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [burger]
+[gzserver-1] [INFO] [1794913977.154484821] [turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1794913977.154575843] [turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1794913977.156154831] [turtlebot3_diff_drive]: Subscribed to [/cmd_vel]
+[gzserver-1] [INFO] [1794913977.160354004] [turtlebot3_diff_drive]: Advertise odometry on [/odom]
+[gzserver-1] [INFO] [1794913977.164484376] [turtlebot3_diff_drive]: Publishing odom transforms between [odom] and [base_footprint]
+[gzserver-1] [INFO] [1794913977.182077224] [turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1794913977.182143424] [turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[INFO] [spawn_entity.py-4]: process has finished cleanly [pid 18173]
+[obstacle_spawner-5] [INFO] [1794913977.546849075] [obstacle_spawner]: spawned mpc_obstacle_0 at (-1.30, 1.47) r=0.13
+[obstacle_spawner-5] [INFO] [1794913977.697545925] [obstacle_spawner]: spawned mpc_obstacle_1 at (-0.42, 1.16) r=0.18
+[obstacle_extractor-6] [WARN] [1794913977.707379940] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 0.396000 but the latest data is at time 0.365000, when looking up transform from frame [base)
+[obstacle_extractor-6] [WARN] [1794913979.868797099] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 2.595000 but the latest data is at time 2.575000, when looking up transform from frame [base)
+[tracking_controller-3] [INFO] [1794913981.330057203] [tracking_controller]: start: robot [-0.  0.  0.], ref start [0.027 0.117 0.494], duration 22.7s
+[obstacle_extractor-6] [WARN] [1794913981.873525054] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 4.595000 but the latest data is at time 4.581000, when looking up transform from frame [base)
+[obstacle_extractor-6] [WARN] [1794913983.879670165] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 6.595000 but the latest data is at time 6.587000, when looking up transform from frame [base)
+[obstacle_extractor-6] [WARN] [1794913985.888526315] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 8.595000 but the latest data is at time 8.593000, when looking up transform from frame [base)
+[obstacle_extractor-6] [WARN] [1794913987.902453334] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 10.595000 but the latest data is at time 10.565000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794913989.906374663] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 12.595000 but the latest data is at time 12.571000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794913991.908993682] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 14.595000 but the latest data is at time 14.577000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794913993.919048266] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 16.596000 but the latest data is at time 16.583000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794913995.923798836] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 18.596000 but the latest data is at time 18.589000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794913997.933313113] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 20.596000 but the latest data is at time 20.595000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794913999.935573803] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 22.596000 but the latest data is at time 22.567000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794914001.943834776] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 24.596000 but the latest data is at time 24.573000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794914003.953760113] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 26.596000 but the latest data is at time 26.579000, when looking up transform from frame [ba)
+[obstacle_extractor-6] [WARN] [1794914005.966530895] [obstacle_extractor]: tf at scan stamp unavailable for base_scan; using latest (ExtrapolationException: Lookup would require extrapolation into the future.  Requested time 28.596000 but the latest data is at time 28.585000, when looking up transform from frame [ba)
+[tracking_controller-3] [INFO] [1794914007.121389981] [tracking_controller]: finished; log: /home/rishang/Desktop/Insti_Stuff/Aug26-7th Sem/AR521/EndSemProject/results/gazebo_smoke/20261117_164256_smoke2__p2p__1__nmpc_cbf.csv
+[INFO] [tracking_controller-3]: process has finished cleanly [pid 18171]
+[INFO] [launch]: process[tracking_controller-3] was required: shutting down launched system
+[INFO] [obstacle_extractor-6]: sending signal 'SIGINT' to process[obstacle_extractor-6]
+[INFO] [obstacle_spawner-5]: sending signal 'SIGINT' to process[obstacle_spawner-5]
+[INFO] [robot_state_publisher-2]: sending signal 'SIGINT' to process[robot_state_publisher-2]
+[INFO] [gzserver-1]: sending signal 'SIGINT' to process[gzserver-1]
+[robot_state_publisher-2] [INFO] [1794914007.461799591] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [robot_state_publisher-2]: process has finished cleanly [pid 18169]
+[INFO] [obstacle_spawner-5]: process has finished cleanly [pid 18175]
+[INFO] [gzserver-1]: process has finished cleanly [pid 18167]
+[INFO] [obstacle_extractor-6]: process has finished cleanly [pid 18177]

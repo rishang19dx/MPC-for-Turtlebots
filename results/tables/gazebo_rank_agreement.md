@@ -1,0 +1,3 @@
+- obstacles/random_spline: kinematic order ['nmpc_cbf', 'samson_cbfqp', 'smc_cbfqp', 'kanayama_cbfqp'], Gazebo order ['nmpc_cbf', 'samson_cbfqp', 'kanayama_cbfqp', 'smc_cbfqp']
+- tracking/figure8: kinematic order ['smc', 'nmpc', 'kanayama', 'samson'], Gazebo order ['samson', 'nmpc', 'kanayama', 'smc']
+- tracking/random_spline: kinematic order ['nmpc', 'smc', 'kanayama', 'samson'], Gazebo order ['nmpc', 'samson', 'kanayama', 'smc']

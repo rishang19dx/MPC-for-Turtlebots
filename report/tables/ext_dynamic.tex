@@ -1,0 +1,22 @@
+\begin{table}[!htbp]
+\centering\small
+\caption{Moving obstacles (two cylinders crossing a random spline at constant velocity, timed to meet the reference; 30 seeds per speed band). Every arm perceives them through the simulated LiDAR and the same constant-velocity tracker; the baselines' CBF-QP uses the tracked velocity in $\dot h$. Tracker velocity error: median 1.6\,cm/s (95th percentile 7.7\,cm/s).}\label{tab:dynamic}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrr}
+\toprule
+obstacle speed & controller & success [\%] & collisions [\%] & min.\ clearance [cm] & final error [cm] \\
+\midrule
+5--10 cm/s & NMPC-CBF + prediction & 90 & 10 & 2.9 & 0.0 \\
+ & NMPC-CBF (static assumption) & 93 & 7 & 1.4 & 0.0 \\
+ & Kanayama + CBF-QP & 83 & 3 & 9.6 & 0.5 \\
+ & Samson + CBF-QP & 67 & 7 & 9.5 & 4.0 \\
+ & SMC + CBF-QP & 60 & 10 & 9.9 & 5.6 \\
+10--15 cm/s & NMPC-CBF + prediction & 97 & 3 & 3.3 & 0.0 \\
+ & NMPC-CBF (static assumption) & 43 & 57 & 0.3 & 120.4 \\
+ & Kanayama + CBF-QP & 87 & 13 & 8.8 & 0.0 \\
+ & Samson + CBF-QP & 67 & 20 & 7.1 & 1.5 \\
+ & SMC + CBF-QP & 67 & 20 & 8.0 & 0.8 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

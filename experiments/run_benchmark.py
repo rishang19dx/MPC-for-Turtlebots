@@ -37,7 +37,7 @@ sys.path.insert(0, str(ROOT / "ros2_ws" / "src" / "tb3_mpc"))
 
 from tb3_mpc.core import make_controller  # noqa: E402
 from tb3_mpc.core.metrics import episode_metrics  # noqa: E402
-from tb3_mpc.core.scenarios import make_scenario  # noqa: E402
+from tb3_mpc.core.scenarios import make_dynamic_scenario, make_scenario  # noqa: E402
 from tb3_mpc.core.simulator import EpisodeConfig, PlantConfig, run_episode  # noqa: E402
 
 RESULTS = ROOT / "results"
@@ -58,6 +58,19 @@ VARIANTS = {
     "samson_cbfqp": ("samson", {}, True),
     "smc_cbfqp": ("smc", {}, True),
 }
+_ADAPT_PATH = RESULTS / "tuned_adaptation.json"
+_ADAPT = ({k: v for k, v in json.loads(_ADAPT_PATH.read_text()).items() if k.startswith("adapt_")}
+          if _ADAPT_PATH.exists() else {})
+VARIANTS["nmpc_cbf_pred"] = ("nmpc", {"obstacle_mode": "cbf", "predict_obstacles": True}, False)
+_MPCC_PATH = RESULTS / "tuned_mpcc.json"
+_MPCC = ({k: v for k, v in json.loads(_MPCC_PATH.read_text()).items() if k in ("q_c", "q_l", "q_p")}
+         if _MPCC_PATH.exists() else {})
+VARIANTS["mpcc"] = ("mpcc", {"obstacle_mode": "none", **_MPCC}, False)
+VARIANTS["mpcc_cbf"] = ("mpcc", {"obstacle_mode": "cbf", **_MPCC}, False)
+for _k, _extra in {"ipopt": {}, "ipopt_jit": {"jit": True}, "rti_qpoases": {"solver": "sqp_rti", "qp_solver": "qpoases"},
+                   "rti_osqp": {"solver": "sqp_rti", "qp_solver": "osqp"}}.items():
+    VARIANTS[f"solver_{_k}"] = ("nmpc", {"obstacle_mode": "cbf", **_extra}, False)
+VARIANTS["nmpc_adapt"] = ("nmpc", {"obstacle_mode": "none", "adapt_wheels": True, **_ADAPT}, False)
 
 
 def task_list(suite: str, seeds: int, quick: bool) -> list[dict]:
@@ -93,6 +106,36 @@ def task_list(suite: str, seeds: int, quick: bool) -> list[dict]:
             for s in S:
                 for v in ["nmpc_cbf", "nmpc_dc", "nmpc_pf", "kanayama_cbfqp", "samson_cbfqp", "smc_cbfqp"]:
                     T.append(dict(suite=suite, family=fam, seed=s, variant=v, n_obstacles=2, lidar=True))
+    elif suite == "adaptation":
+        # NMPC + online wheel-scale RLS on exactly the robustness-suite conditions (paired with robustness.csv)
+        sweeps = {"wheel_asym": [0.0, 0.02, 0.05], "wheel_sym": [0.05, 0.10], "noise": [0.005, 0.01, 0.02]}
+        for pert, levels in sweeps.items():
+            for lvl in levels:
+                for s in S:
+                    T.append(dict(suite=suite, family="random_spline", seed=s, variant="nmpc_adapt",
+                                  perturbation=pert, level=lvl))
+    elif suite == "dynamic":
+        # obstacles crossing the path at constant velocity; LiDAR + constant-velocity tracker for every arm
+        for band in ["slow", "fast"]:
+            for s in S:
+                for v in ["nmpc_cbf_pred", "nmpc_cbf", "kanayama_cbfqp", "samson_cbfqp", "smc_cbfqp"]:
+                    T.append(dict(suite=suite, family="random_spline_dynamic", seed=s, variant=v,
+                                  perturbation="obstacle_speed", level=band, n_obstacles=2, lidar=True))
+    elif suite == "pathfollow":
+        # time-parameterised tracking vs path following (MPCC); detours make the difference
+        for fam in ["random_spline", "point_to_point"]:
+            for s in S:
+                for v in ["nmpc_cbf", "mpcc_cbf"]:
+                    T.append(dict(suite=suite, family=fam, seed=s, variant=v, n_obstacles=2, lidar=True))
+        for s in S:
+            for v in ["nmpc", "mpcc"]:
+                T.append(dict(suite=suite, family="random_spline", seed=s, variant=v, n_obstacles=0))
+    elif suite == "solvers":
+        # serial run on an otherwise idle machine: solve-time statistics are only meaningful then
+        for s in range(min(seeds, 10)):
+            for v in ["solver_ipopt", "solver_ipopt_jit", "solver_rti_qpoases", "solver_rti_osqp"]:
+                for fam, n_obs in [("random_spline", 2), ("point_to_point", 2)]:
+                    T.append(dict(suite=suite, family=fam, seed=s, variant=v, n_obstacles=n_obs, lidar=True))
     elif suite == "horizon":
         for N in [5, 10, 15, 20, 30]:
             for s in S:
@@ -125,6 +168,8 @@ def get_controller(task: dict):
     base = "nmpc" if v == "nmpc_comp" else v
     name, params, sf = VARIANTS[base]
     params = {**TUNED.get(name, {}), **params}  # frozen tuned gains, then variant overrides
+    if name == "mpcc":
+        params.update(BENCH_NMPC)
     if name == "nmpc":
         params.update(BENCH_NMPC)
         if task.get("realtime"):
@@ -141,7 +186,74 @@ def get_controller(task: dict):
     return _CTRL_CACHE[key]
 
 
+SPEED_BANDS = {"slow": (0.05, 0.10), "fast": (0.10, 0.15)}   # m/s
+
+
+def run_dynamic_task(task: dict, keep_trace: bool = False) -> tuple[dict, dict | None]:
+    sc = make_dynamic_scenario(task["seed"], n_obstacles=task["n_obstacles"], speed=SPEED_BANDS[task["level"]])
+    ep = EpisodeConfig(perceive_with_lidar=True, track_obstacles=True, t_extra=10.0)
+    ctrl = get_controller(task)
+    log = run_episode(ctrl, sc["ref"], sc["x0"], obstacles=sc["obstacles"], ep=ep, seed=task["seed"],
+                      obstacle_velocity=sc["obstacle_velocity"])
+    m = episode_metrics(log, transient=TRANSIENT)
+    ve = log["vel_err"]
+    row = {**task, **m, "ref_duration": sc["ref"].duration,
+           "vel_err_median": float(np.median(ve)) if len(ve) else np.nan,
+           "vel_err_p95": float(np.percentile(ve, 95)) if len(ve) else np.nan}
+    trace = None
+    if keep_trace:
+        trace = {k: log[k] for k in ("t", "x", "xr", "u", "u_raw", "solve_time", "clearance")}
+        trace["obstacles"], trace["obstacle_velocity"] = sc["obstacles"], sc["obstacle_velocity"]
+        trace["ref_xy"] = np.column_stack([sc["ref"].x[::10], sc["ref"].y[::10]])
+    return row, trace
+
+
+def path_metrics(log: dict, ref, obstacles, clear_dist: float = 0.5) -> dict:
+    """Geometric distance to the reference *path* (time ignored), overall and away from obstacles."""
+    P = np.column_stack([ref.x[::5], ref.y[::5]])
+    X = log["x"][:, :2]
+    d = np.min(np.hypot(X[:, None, 0] - P[None, :, 0], X[:, None, 1] - P[None, :, 1]), axis=1)
+    m = log["t"] >= TRANSIENT
+    if len(obstacles):
+        o = np.asarray(obstacles)
+        surf = np.min(np.hypot(X[:, None, 0] - o[None, :, 0], X[:, None, 1] - o[None, :, 1]) - o[None, :, 2], axis=1)
+        mc = m & (surf > clear_dist)
+    else:
+        mc = m
+    end = np.asarray(ref.end_pose[:2])
+    near = np.hypot(X[:, 0] - end[0], X[:, 1] - end[1]) < 0.15
+    # time to goal: first time after which the robot stays within 0.15 m of the end point
+    ttg = np.nan
+    if near[-1]:
+        k = len(near) - 1
+        while k > 0 and near[k - 1]:
+            k -= 1
+        ttg = float(log["t"][k])
+    return {"path_err_mean": float(d[m].mean()), "path_err_max": float(d[m].max()),
+            "path_err_clear_mean": float(d[mc].mean()) if mc.any() else np.nan,
+            "path_err_clear_max": float(d[mc].max()) if mc.any() else np.nan, "time_to_goal": ttg}
+
+
+def run_pathfollow_task(task: dict, keep_trace: bool = False) -> tuple[dict, dict | None]:
+    sc = make_scenario(task["family"], task["seed"], n_obstacles=task["n_obstacles"])
+    ep = EpisodeConfig(perceive_with_lidar=task.get("lidar", False), t_extra=10.0)
+    ctrl = get_controller(task)
+    log = run_episode(ctrl, sc["ref"], sc["x0"], obstacles=sc["obstacles"], ep=ep, seed=task["seed"])
+    m = episode_metrics(log, transient=TRANSIENT)
+    row = {**task, **m, **path_metrics(log, sc["ref"], sc["obstacles"]), "ref_duration": sc["ref"].duration}
+    trace = None
+    if keep_trace:
+        trace = {k: log[k] for k in ("t", "x", "xr", "u", "u_raw", "solve_time", "clearance")}
+        trace["obstacles"] = sc["obstacles"]
+        trace["ref_xy"] = np.column_stack([sc["ref"].x[::10], sc["ref"].y[::10]])
+    return row, trace
+
+
 def run_task(task: dict, keep_trace: bool = False) -> tuple[dict, dict | None]:
+    if task["suite"] == "dynamic":
+        return run_dynamic_task(task, keep_trace)
+    if task["suite"] == "pathfollow":
+        return run_pathfollow_task(task, keep_trace)
     pert, lvl = task.get("perturbation"), task.get("level", 0.0)
     off = lvl if pert == "offset" else 0.2
     sc = make_scenario(task["family"], task["seed"], offset_pos=off,
@@ -182,7 +294,7 @@ def _worker(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--suite", default="tracking",
-                    choices=["tracking", "robustness", "obstacles", "horizon", "gamma", "timing", "all"])
+                    choices=["tracking", "robustness", "obstacles", "horizon", "gamma", "timing", "adaptation", "dynamic", "pathfollow", "solvers", "all"])
     ap.add_argument("--seeds", type=int, default=30)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     ap.add_argument("--quick", action="store_true")
@@ -194,12 +306,12 @@ def main():
     (RESULTS / "traces").mkdir(exist_ok=True)
     for suite in suites:
         tasks = task_list(suite, args.seeds, args.quick)
-        workers = 1 if suite == "timing" else args.workers
+        workers = 1 if suite in ("timing", "solvers") else args.workers
         print(f"[{suite}] {len(tasks)} episodes on {workers} worker(s)", flush=True)
         tic = time.time()
         rows, traces = [], {}
         # timing: keep every trace so the analysis can build per-step solve-time CDFs
-        jobs = [(t, suite == "timing" or t["seed"] < args.traces) for t in tasks]
+        jobs = [(t, suite in ("timing", "solvers") or t["seed"] < args.traces) for t in tasks]
         if workers == 1:
             results = map(_worker, jobs)
         else:

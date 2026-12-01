@@ -1,0 +1,18 @@
+\begin{table}[!htbp]
+\centering\small
+\caption{LiDAR obstacle extraction in Gazebo vs ground truth (true obstacles moved into the scan frame with the ground-truth pose). False positives: 0.06 per scan.}\label{tab:lidar}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrr}
+\toprule
+surface range [m] & samples & detected [\%] & centre err.\ median [cm] & p95 [cm] & radius err.\ median [cm] \\
+\midrule
+0.0--0.5 & 5717 & 100.0 & 2.6 & 11.1 & -2.2 \\
+0.5--1.0 & 4226 & 100.0 & 1.4 & 2.9 & -1.1 \\
+1.0--1.5 & 4440 & 99.6 & 1.3 & 3.0 & -0.9 \\
+1.5--2.0 & 5274 & 93.0 & 1.4 & 3.4 & -0.8 \\
+2.0--3.0 & 6883 & 96.0 & 1.5 & 4.7 & -0.6 \\
+all & 26540 & 97.5 & 1.7 & 4.4 & -1.1 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

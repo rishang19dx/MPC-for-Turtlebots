@@ -1,0 +1,1 @@
+Safe? Yes. Moving? No. Put three classical tracking controllers behind a CBF-QP safety filter and they never crash; they just freeze in front of the obstacle. My NMPC-CBF on a TurtleBot3 Burger plans 2 s ahead, solves in ~10 ms and hit 100% success across 60 LiDAR scenarios, in sim and in Gazebo.

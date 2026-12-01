@@ -59,6 +59,11 @@ def launch_setup(context, *args, **kwargs):
     offset = triple(lc("ref_offset"))
     obstacles = [float(v) for v in lc("obstacles").split(",") if v.strip()] or [0.0]
     use_obstacles = lc("use_obstacles").lower() == "true"
+    evaluate = lc("evaluate").lower() == "true"
+    log_dir = os.path.expanduser(lc("log_dir"))
+    run_name = lc("run_name") or "run"
+    if evaluate:
+        os.makedirs(log_dir, exist_ok=True)
 
     common = {"use_sim_time": True}
     controller = Node(package="tb3_mpc", executable="tracking_controller", output="screen",
@@ -68,7 +73,8 @@ def launch_setup(context, *args, **kwargs):
                           "use_obstacles": use_obstacles, "run_name": lc("run_name"),
                           "start_delay": 4.0, "exit_on_finish": lc("exit_on_finish").lower() == "true",
                           "delay_compensation": float(lc("delay_compensation")),
-                          "log_dir": os.path.expanduser(lc("log_dir")),
+                          "log_dir": log_dir,
+                          "ground_truth_topic": "/ground_truth" if evaluate else "",
                       }])
     actions = [controller]
     if lc("exit_on_finish").lower() == "true":  # batch runs: tear everything down when done
@@ -85,7 +91,9 @@ def launch_setup(context, *args, **kwargs):
                                   "n_random": int(lc("n_obstacles"))}],
              condition=IfCondition(lc("use_obstacles"))),
         Node(package="tb3_mpc", executable="obstacle_extractor", output="screen",
-             parameters=[params_file, common], condition=IfCondition(lc("use_obstacles"))),
+             parameters=[params_file, common,
+                         {"eval_log": os.path.join(log_dir, f"{run_name}_lidar.csv") if evaluate else ""}],
+             condition=IfCondition(lc("use_obstacles"))),
         Node(package="rviz2", executable="rviz2", arguments=["-d", os.path.join(pkg, "rviz", "tb3_mpc.rviz")],
              parameters=[common], condition=IfCondition(lc("rviz"))),
     ]
@@ -112,6 +120,8 @@ def generate_launch_description():
         DeclareLaunchArgument("exit_on_finish", default_value="false"),
         DeclareLaunchArgument("run_name", default_value=""),
         DeclareLaunchArgument("log_dir", default_value="~/tb3_mpc_logs/sim"),
+        DeclareLaunchArgument("evaluate", default_value="false",
+                              description="log /ground_truth in the controller CSV and LiDAR detection accuracy"),
         DeclareLaunchArgument("world", default_value=world,
                               description="world file; share/tb3_mpc/worlds/recording.world saves camera frames"),
     ]

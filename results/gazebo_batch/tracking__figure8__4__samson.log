@@ -1,0 +1,40 @@
+[INFO] [launch]: All log files can be found below /home/rishang/.ros/log/2026-11-17-16-56-32-966646-rishis-ubuntu-25380
+[INFO] [launch]: Default logging verbosity is set to INFO
+urdf_file_name : turtlebot3_burger.urdf
+[INFO] [gzserver-1]: process started with pid [25768]
+[INFO] [robot_state_publisher-2]: process started with pid [25772]
+[INFO] [tracking_controller-3]: process started with pid [25777]
+[INFO] [spawn_entity.py-4]: process started with pid [25780]
+[robot_state_publisher-2] [INFO] [1794914796.020109168] [robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-2] [INFO] [1794914796.020456896] [robot_state_publisher]: got segment base_link
+[robot_state_publisher-2] [INFO] [1794914796.020502946] [robot_state_publisher]: got segment base_scan
+[robot_state_publisher-2] [INFO] [1794914796.020527308] [robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-2] [INFO] [1794914796.020549739] [robot_state_publisher]: got segment imu_link
+[robot_state_publisher-2] [INFO] [1794914796.020571095] [robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-2] [INFO] [1794914796.020628294] [robot_state_publisher]: got segment wheel_right_link
+[spawn_entity.py-4] [INFO] [1794914797.162575568] [spawn_entity]: Spawn Entity started
+[spawn_entity.py-4] [INFO] [1794914797.164318097] [spawn_entity]: Loading entity XML from file /tmp/tb3_mpc_burger_gt.sdf
+[spawn_entity.py-4] [INFO] [1794914797.167617012] [spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-4] [INFO] [1794914797.169162804] [spawn_entity]: Waiting for service /spawn_entity
+[tracking_controller-3] [INFO] [1794914797.524840563] [tracking_controller]: controller=samson dt=0.100s
+[tracking_controller-3] [INFO] [1794914797.549876369] [tracking_controller]: logging to /home/rishang/Desktop/Insti_Stuff/Aug26-7th Sem/AR521/EndSemProject/results/gazebo_batch/20261117_165637_tracking__figure8__4__samson.csv
+[spawn_entity.py-4] [INFO] [1794914798.181615533] [spawn_entity]: Calling service /spawn_entity
+[gzserver-1] [INFO] [1794914798.449885979] [turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-4] [INFO] [1794914798.634921713] [spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [burger]
+[gzserver-1] [INFO] [1794914798.767313730] [turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1794914798.767452516] [turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1794914798.770016124] [turtlebot3_diff_drive]: Subscribed to [/cmd_vel]
+[gzserver-1] [INFO] [1794914798.775783636] [turtlebot3_diff_drive]: Advertise odometry on [/odom]
+[gzserver-1] [INFO] [1794914798.782163385] [turtlebot3_diff_drive]: Publishing odom transforms between [odom] and [base_footprint]
+[gzserver-1] [INFO] [1794914798.799909171] [turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1794914798.799976669] [turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[INFO] [spawn_entity.py-4]: process has finished cleanly [pid 25780]
+[tracking_controller-3] [INFO] [1794914802.897003943] [tracking_controller]: start: robot [-0.  0.  0.], ref start [-0.139  0.073  0.042], duration 62.8s
+[tracking_controller-3] [INFO] [1794914868.870812455] [tracking_controller]: finished; log: /home/rishang/Desktop/Insti_Stuff/Aug26-7th Sem/AR521/EndSemProject/results/gazebo_batch/20261117_165637_tracking__figure8__4__samson.csv
+[INFO] [tracking_controller-3]: process has finished cleanly [pid 25777]
+[INFO] [launch]: process[tracking_controller-3] was required: shutting down launched system
+[INFO] [robot_state_publisher-2]: sending signal 'SIGINT' to process[robot_state_publisher-2]
+[INFO] [gzserver-1]: sending signal 'SIGINT' to process[gzserver-1]
+[robot_state_publisher-2] [INFO] [1794914869.179819716] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [robot_state_publisher-2]: process has finished cleanly [pid 25772]
+[INFO] [gzserver-1]: process has finished cleanly [pid 25768]

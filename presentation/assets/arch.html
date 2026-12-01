@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+:root{--navy:#1b2130;--muted:#5e6778;--light:#f1f4f6;--acc:#d15539;--blue:#2a78d6;--line:#8a93a3}
+*{box-sizing:border-box;margin:0}
+body{width:1296px;height:540px;background:#fff;font-family:Lato,sans-serif;position:relative;overflow:hidden}
+.grp{position:absolute;border:2px dashed var(--navy);border-radius:16px}
+.glab{position:absolute;display:flex;gap:10px;align-items:center;font-weight:700;font-size:22px;color:var(--navy)}
+.box{position:absolute;background:var(--light);border:1.5px solid #c9d0db;border-radius:12px;padding:18px 20px}
+.box.acc{background:#fff;border:3px solid var(--acc)}
+.bt{display:flex;gap:12px;align-items:center;font-family:'JetBrains Mono';font-weight:700;font-size:21px;color:var(--navy)}
+.bs{margin-top:12px;font-size:18.5px;color:var(--muted);line-height:1.35}
+.pill{position:absolute;font-family:'JetBrains Mono';font-weight:500;font-size:16.5px;background:#fff;border:1px solid #c9d0db;border-radius:8px;padding:3px 9px;white-space:nowrap}
+svg.arr{position:absolute;left:0;top:0}
+</style></head><body>
+<script src="icons.js"></script>
+<div class="grp" style="left:16px;top:16px;width:1264px;height:232px"></div>
+<div class="glab" style="left:38px;top:30px"><span id="i1"></span>Laptop · ROS 2 Humble</div>
+<div class="grp" style="left:16px;top:312px;width:1264px;height:212px"></div>
+<div class="glab" style="left:38px;top:478px"><span id="i2"></span>TurtleBot3 Burger (Raspberry Pi) &nbsp;or&nbsp; Gazebo</div>
+<div class="box" style="left:48px;top:76px;width:450px;height:146px"><div class="bt"><span id="b1"></span>obstacle_extractor</div><div class="bs">/scan → segments → circle fit (Kåsa) → tf2 at the scan stamp → inflate</div></div>
+<div class="box acc" style="left:640px;top:76px;width:608px;height:146px"><div class="bt"><span id="b2"></span>tracking_controller · 10 Hz</div><div class="bs">delay compensation → <b style="color:var(--blue)">NMPC</b> | Kanayama | Samson | SMC <span style="white-space:nowrap">(+ CBF‑QP)</span> → saturation → watchdogs</div></div>
+<div class="box" style="left:48px;top:338px;width:290px;height:124px"><div class="bt"><span id="b3"></span>LDS-02 LiDAR</div><div class="bs">5 Hz · 360 beams</div></div>
+<div class="box" style="left:398px;top:338px;width:420px;height:124px"><div class="bt"><span id="b4"></span>turtlebot3_node</div><div class="bs">wheel encoders + IMU (OpenCR) → /odom ≈ 20 Hz</div></div>
+<div class="box" style="left:878px;top:338px;width:370px;height:124px"><div class="bt"><span id="b5"></span>cmd_vel_relay</div><div class="bs">0.3 s timeout · e-stop · on the Pi</div></div>
+<svg class="arr" width="1296" height="540"><defs>
+<marker id="mN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b2130"/></marker>
+<marker id="mB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2a78d6"/></marker>
+<marker id="mA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d15539"/></marker>
+<marker id="mL" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a93a3"/></marker></defs>
+<g stroke-width="3" fill="none">
+<path d="M500 149 H634" stroke="#1b2130" marker-end="url(#mN)"/>
+<path d="M190 338 V228" stroke="#1b2130" marker-end="url(#mN)"/>
+<path d="M450 338 V228" stroke="#8a93a3" marker-end="url(#mL)"/>
+<path d="M720 338 V228" stroke="#2a78d6" marker-end="url(#mB)"/>
+<path d="M1100 224 V332" stroke="#d15539" marker-end="url(#mA)"/>
+<path d="M878 400 H826" stroke="#d15539" marker-end="url(#mA)"/></g></svg>
+<div class="pill" style="left:516px;top:108px">/obstacles</div>
+<div class="pill" style="left:204px;top:266px">/scan</div>
+<div class="pill" style="left:464px;top:266px;color:#5e6778">/tf</div>
+<div class="pill" style="left:734px;top:266px;color:#2a78d6">/odom</div>
+<div class="pill" style="left:872px;top:266px;color:#d15539">/cmd_vel_safe (Wi‑Fi)</div>
+<div class="pill" style="left:820px;top:474px;color:#d15539">/cmd_vel</div>
+<script>
+const set=(id,k,c,s)=>document.getElementById(id).innerHTML=ic(k,c,s);
+set('i1','laptop','#1b2130',26);set('i2','bot','#1b2130',26);
+set('b1','radar','#1b2130',28);set('b2','cpu','#d15539',28);set('b3','radar','#1b2130',28);set('b4','board','#1b2130',28);set('b5','shield','#1b2130',28);
+</script></body></html>

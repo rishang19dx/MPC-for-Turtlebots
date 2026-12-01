@@ -55,7 +55,7 @@
       lambda_deg: 10.0
       sigma_r: 0.01
       min_points: 3
-      max_segment_len: 0.4
+      max_segment_len: 0.7
       r_min: 0.05
       r_max: 0.5
       max_range: 3.0

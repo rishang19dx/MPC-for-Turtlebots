@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .controllers import Kanayama, KanayamaGains, Samson, SamsonGains, SlidingMode, SMCGains
+from .mpcc import MPCC, MPCCConfig
 from .nmpc import NMPC, NMPCConfig
 from .safety_filter import CBFSafetyFilter, FilteredController
 
@@ -21,6 +22,10 @@ def make_controller(name: str, params: dict | None = None, dt: float = 0.1,
         params.setdefault("dt", dt)
         params.setdefault("max_obstacles", max_obstacles)
         return NMPC(NMPCConfig(**params))
+    if name == "mpcc":   # path-following extension (simulation study); obstacles inside the OCP like NMPC
+        params.setdefault("dt", dt)
+        params.setdefault("max_obstacles", max_obstacles)
+        return MPCC(MPCCConfig(**params))
     if name == "kanayama":
         ctrl = Kanayama(dt, KanayamaGains(**params))
     elif name == "samson":

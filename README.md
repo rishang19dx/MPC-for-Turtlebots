@@ -51,12 +51,17 @@ tables are in [results/tables/](results/tables/) and figures in
 
 | Question | Finding |
 |---|---|
-| Obstacle avoidance | **NMPC (CBF, DC or PF constraints): 100% success, 0 collisions** in 60 LiDAR-perceived scenarios. The baselines behind a CBF-QP filter never collide either, but they **deadlock in 43–100%** of runs. |
+| Obstacle avoidance | **NMPC (CBF, DC or PF constraints): 100% success, 0 collisions** in 60 LiDAR-perceived scenarios. The baselines behind a CBF-QP filter never collide either, but they **stall short of the goal in 40–100%** of runs (97–100% of point-to-point, 40–63% of random-spline scenarios). |
 | Obstacle-free tracking | NMPC is significantly best (paired Wilcoxon test, Holm-corrected) on references with varying curvature or stops: Lissajous, random splines and point-to-point. Kanayama wins on the circle and SMC on the figure-8. Every controller is accurate to well under 1 mm. |
 | Input delay | Delay is the dominant failure mode for every controller. **NMPC with delay compensation stays at 0.2 mm RMSE up to 400 ms**, while everything else degrades by about 1000×. |
 | Model mismatch and noise | NMPC degrades *faster* than the classical laws under asymmetric wheel-radius error and pose noise. SMC is the most robust to wheel asymmetry. |
 | Computation | Warm-started IPOPT at N = 20 with obstacle constraints takes 10 ms median and 21 ms p99, with **0 missed 100 ms deadlines**. |
 | CBF γ ablation | Smaller γ keeps a larger margin. At γ = 1 the CBF reduces to the distance constraint, as theory predicts. |
+| Gazebo (full ROS 2 stack) | Same seeds, 10 random-spline obstacle runs per controller: **NMPC-CBF 9/10, baselines + CBF-QP 5–7/10, 0 collisions**. The one NMPC failure was the solver hitting its 80 ms cap under CPU load from 4 parallel Gazebo instances. Obstacle-free, odometry drift (1–13 mm) swamps the sub-mm differences, so the tracking ranking does not transfer. LiDAR extraction: 97.5% detection, 1.7 cm median centre error. |
+| *Extension:* wheel-scale adaptation | Online RLS on the wheel scales fixes the NMPC's weak spot: at 5% wheel asymmetry RMSE drops **6.59 → 0.19 mm** (SMC: 0.79 mm); nominal unchanged; 2–3% worse under pose noise. Simulation only (true-pose feedback). |
+| *Extension:* moving obstacles | Obstacles crossing the path at 10–15 cm/s, LiDAR + constant-velocity tracker for all arms: **NMPC with obstacle prediction 97% success vs 43% with the static assumption** (57% collisions); velocity-aware baselines 67–87%. At 5–10 cm/s prediction does not change success (90 vs 93%). |
+| *Extension:* path following (MPCC) | Negative result: tuned with the same budget, MPCC reaches the goal less often (93% / 67% vs 100%) and follows the path more loosely than the tracking NMPC, whose chord-cutting is confined to the detour (0.4 mm path error away from obstacles). |
+| *Extension:* solvers | Same NMPC-CBF problem, serial: **IPOPT + JIT-compiled C is ~13% faster** (median 5.4 → 4.7 ms, p99 12.9 → 11.1 ms) with identical results. SQP-RTI with generic QP solvers (qpOASES, OSQP) was slower and reached the goal in only 55–60% of runs. |
 
 ## Repository layout
 
@@ -71,9 +76,12 @@ EndSemProject/
 │   │   ├── references.py         flatness-based references: circle, figure-8, sinusoid,
 │   │   │                         Lissajous, random splines, point-to-point
 │   │   ├── controllers.py        Kanayama, Samson/backstepping, kinematic SMC
-│   │   ├── nmpc.py               NMPC (multiple shooting, IPOPT, warm start, fallback)
-│   │   ├── safety_filter.py      CBF-QP filter (OSQP) for the baselines
-│   │   ├── lidar.py              scan → adaptive-breakpoint segments → circle fits
+│   │   ├── nmpc.py               NMPC (multiple shooting, IPOPT, warm start, fallback;
+│   │   │                         options: wheel-scale adaptation, obstacle prediction, SQP-RTI, JIT)
+│   │   ├── adaptation.py         online wheel-scale RLS (extension)
+│   │   ├── mpcc.py               model predictive contouring control / path following (extension)
+│   │   ├── safety_filter.py      CBF-QP filter (qrqp) for the baselines, moving-obstacle aware
+│   │   ├── lidar.py              scan → adaptive-breakpoint segments → circle fits; velocity tracker
 │   │   ├── scenarios.py          seeded scenarios + SE(2) frame helpers
 │   │   ├── simulator.py          kinematic plant with delay / lag / wheel error / noise
 │   │   └── metrics.py            tracking, effort, constraint, safety, compute metrics
@@ -85,11 +93,16 @@ EndSemProject/
 │   ├── launch/                 sim / real (laptop) / robot (Pi)
 │   ├── config/tb3_mpc.yaml     all parameters (frozen tuned gains)
 │   ├── rviz/tb3_mpc.rviz
-│   └── test/test_core.py       29 unit + closed-loop tests
+│   └── test/                   test_core.py (29) + test_extensions.py (10) unit + closed-loop tests
 ├── experiments/
 │   ├── tune_controllers.py     equal-budget gain tuning on held-out seeds
 │   ├── run_benchmark.py        paired Monte Carlo suites (multiprocess)
 │   ├── analyze.py              tables, Wilcoxon/Holm stats, report figures
+│   ├── tune_adaptation.py      held-out tuning of the wheel-scale RLS (extension)
+│   ├── tune_mpcc.py            held-out, equal-budget tuning of MPCC (extension)
+│   ├── analyze_extensions.py   tables/figures for the extension studies
+│   ├── gazebo_batch.py         headless Gazebo replay of benchmark seeds (parallel)
+│   ├── analyze_gazebo.py       Gazebo vs kinematic tables, LiDAR accuracy
 │   ├── hw_step_test.py         hardware step test: dead time, lag, sensor rates
 │   ├── make_animations.py      data-driven MP4/GIF animations
 │   ├── record_gazebo.sh        Gazebo scene-camera recording -> MP4/GIF
@@ -135,6 +148,18 @@ Each controller gets the same seed, which fixes the reference, initial offset,
 noise and obstacles. The suites are `tracking`, `robustness` (delay, noise,
 wheel mismatch, offsets), `obstacles`, `horizon`, `gamma` (DC vs CBF γ vs PF)
 and `timing` (run serially so solve times are honest).
+
+Extension studies (new CSVs; the main study's results are untouched):
+
+```bash
+python3 experiments/tune_adaptation.py                               # -> results/tuned_adaptation.json
+python3 experiments/tune_mpcc.py                                     # -> results/tuned_mpcc.json
+python3 experiments/run_benchmark.py --suite adaptation --seeds 30 --workers 12
+python3 experiments/run_benchmark.py --suite dynamic    --seeds 30 --workers 12
+python3 experiments/run_benchmark.py --suite pathfollow --seeds 30 --workers 12
+python3 experiments/run_benchmark.py --suite solvers    --seeds 10   # serial, on an idle machine
+python3 experiments/analyze_extensions.py
+```
 
 ## Tier 2 — Gazebo
 

@@ -1,0 +1,18 @@
+\begin{table}[!htbp]
+\centering\small
+\caption{Trajectory tracking (NMPC) vs path following (MPCC) on the same scenarios (30 seeds each). Path error is the geometric distance to the reference path (time ignored), median over seeds of the per-run mean after \SI{5}{s}; ``away from obstacles'' only counts samples more than \SI{0.5}{m} from every obstacle surface, which isolates the chord-cutting after a detour. Time to goal is relative to the reference duration. $p$: Holm-corrected paired Wilcoxon on the away-from-obstacle error.}\label{tab:pathfollow}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrrrrr}
+\toprule
+scenario & controller & success [\%] & coll. & path err.\ [mm] & away from obst.\ [mm] & max [mm] & $t_\mathrm{goal}-T$ [s] & $p$ \\
+\midrule
+random spline + 2 obst. & tracking NMPC & 100 & 0 & 24.6 & 0.4 & 260 & -1.2 &  \\
+ & MPCC (path following) & 93 & 0 & 45.0 & 13.3 & 260 & -0.7 & $<$0.001 \\
+point-to-point + 2 obst. & tracking NMPC & 100 & 0 & 48.4 & 1.7 & 260 & -1.2 &  \\
+ & MPCC (path following) & 67 & 0 & 86.3 & 42.9 & 234 & -1.2 & $<$0.001 \\
+random spline, no obst. & tracking NMPC & 100 & 0 & 0.2 & 0.2 & 1 & -1.2 &  \\
+ & MPCC (path following) & 100 & 0 & 3.2 & 3.2 & 23 & -1.2 & $<$0.001 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

@@ -73,6 +73,7 @@ class TrackingController(Node):
         p("proximity_sector_deg", 30.0)
         p("delay_compensation", 0.0)            # s; 0 disables forward prediction
         p("log_dir", os.path.expanduser("~/tb3_mpc_logs"))
+        p("ground_truth_topic", "")             # sim only, e.g. /ground_truth (p3d); logged, never used for control
         p("run_name", "")
         g = lambda n: self.get_parameter(n).value  # noqa: E731
 
@@ -103,6 +104,7 @@ class TrackingController(Node):
         # ---------------- state shared between callbacks
         self.lock = threading.Lock()
         self.odom = None            # (stamp_sec, np.array([x, y, th]))
+        self.gt = deque(maxlen=100)  # (stamp, pose) ground truth, evaluation only
         self.obstacles = None       # (stamp_sec, np.ndarray (K,3))
         self.front_min = math.inf
         self.estop = False
@@ -122,6 +124,9 @@ class TrackingController(Node):
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data,
                                  callback_group=sensors)
         self.create_subscription(Bool, "/estop", self.on_estop, 10, callback_group=sensors)
+        if g("ground_truth_topic"):
+            self.create_subscription(Odometry, g("ground_truth_topic"), self.on_ground_truth, 10,
+                                     callback_group=sensors)
         cmd_qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE)
         self.cmd_pub = self.create_publisher(TwistStamped if self.stamped else Twist,
                                              g("cmd_vel_topic"), cmd_qos)
@@ -142,7 +147,7 @@ class TrackingController(Node):
         self.csv = csv.writer(self.csv_file)
         self.csv.writerow(["t", "x", "y", "th", "xr", "yr", "thr", "vr", "wr", "v", "w", "v_raw", "w_raw",
                            "solve_ms", "success", "fallback", "n_obs", "min_clearance", "odom_age",
-                           "state"])
+                           "state", "gt_x", "gt_y", "gt_th"])
         self.get_logger().info(f"logging to {self.csv_path}")
 
     # ------------------------------------------------------------ callbacks
@@ -171,6 +176,12 @@ class TrackingController(Node):
         valid = np.isfinite(r) & (r > max(msg.range_min, 0.05)) & (np.abs(ang) < sector)
         with self.lock:
             self.front_min = float(r[valid].min()) if valid.any() else math.inf
+
+    def on_ground_truth(self, msg: Odometry):
+        p = msg.pose.pose
+        stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        with self.lock:
+            self.gt.append((stamp, np.array([p.position.x, p.position.y, yaw_from_quat(p.orientation)])))
 
     def on_estop(self, msg: Bool):
         with self.lock:
@@ -221,6 +232,7 @@ class TrackingController(Node):
         t_now = self.now()
         with self.lock:
             odom, obstacles, front_min, estop = self.odom, self.obstacles, self.front_min, self.estop
+            gt_hist = list(self.gt)
         if estop:
             self.state = "estop"
             return self.stop("e-stop active")
@@ -263,6 +275,9 @@ class TrackingController(Node):
 
         # ---- control
         x_meas = odom[1]
+        gt = min(gt_hist, key=lambda g: abs(g[0] - odom[0]))[1] if gt_hist else None
+        if hasattr(self.controller, "observe"):
+            self.controller.observe(x_meas)   # online wheel-scale identification sees the measurement
         x_plan, lead = self.compensate(x_meas, odom[0], t_now)
         u_raw, info = self.controller.compute(t + lead, x_plan, self.ref, obs_list)
         u = saturate(u_raw, BURGER, u_prev=self.u_sent, dt=self.dt)
@@ -292,7 +307,7 @@ class TrackingController(Node):
         self.csv.writerow([f"{t:.3f}", *np.round(x_meas, 4), *np.round(xr, 4), *np.round(ur, 4),
                            *np.round(u, 4), *np.round(u_raw, 4), f"{solve_ms:.2f}", int(succ),
                            info.get("fallback", "none"), n_obs, f"{clear:.3f}", f"{odom_age:.3f}",
-                           self.state])
+                           self.state, *(np.round(gt, 4) if gt is not None else ["nan"] * 3)])
         stamp = self.get_clock().now().to_msg()
         self.actual_xy.append((x_meas[0], x_meas[1], x_meas[2]))
         if "pred_X" in info:

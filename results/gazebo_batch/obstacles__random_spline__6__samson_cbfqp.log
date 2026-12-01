@@ -1,0 +1,48 @@
+[INFO] [launch]: All log files can be found below /home/rishang/.ros/log/2026-12-01-14-42-00-059949-rishis-ubuntu-18005
+[INFO] [launch]: Default logging verbosity is set to INFO
+urdf_file_name : turtlebot3_burger.urdf
+[INFO] [gzserver-1]: process started with pid [18334]
+[INFO] [robot_state_publisher-2]: process started with pid [18336]
+[INFO] [tracking_controller-3]: process started with pid [18338]
+[INFO] [spawn_entity.py-4]: process started with pid [18340]
+[INFO] [obstacle_spawner-5]: process started with pid [18342]
+[INFO] [obstacle_extractor-6]: process started with pid [18344]
+[robot_state_publisher-2] [INFO] [1796116325.037139953] [robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-2] [INFO] [1796116325.037574972] [robot_state_publisher]: got segment base_link
+[robot_state_publisher-2] [INFO] [1796116325.037626837] [robot_state_publisher]: got segment base_scan
+[robot_state_publisher-2] [INFO] [1796116325.037655100] [robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-2] [INFO] [1796116325.037679892] [robot_state_publisher]: got segment imu_link
+[robot_state_publisher-2] [INFO] [1796116325.037703154] [robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-2] [INFO] [1796116325.037726123] [robot_state_publisher]: got segment wheel_right_link
+[spawn_entity.py-4] [INFO] [1796116327.694839504] [spawn_entity]: Spawn Entity started
+[spawn_entity.py-4] [INFO] [1796116327.696382887] [spawn_entity]: Loading entity XML from file /tmp/tb3_mpc_burger_gt.sdf
+[spawn_entity.py-4] [INFO] [1796116327.709150279] [spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-4] [INFO] [1796116327.715727944] [spawn_entity]: Waiting for service /spawn_entity
+[tracking_controller-3] [INFO] [1796116328.492703531] [tracking_controller]: controller=samson+cbf dt=0.100s
+[tracking_controller-3] [INFO] [1796116328.714039520] [tracking_controller]: logging to /home/rishang/Desktop/Insti_Stuff/Aug26-7th Sem/AR521/EndSemProject/results/gazebo_batch/20261201_144208_obstacles__random_spline__6__samson_cbfqp.csv
+[spawn_entity.py-4] [INFO] [1796116329.500938920] [spawn_entity]: Calling service /spawn_entity
+[obstacle_spawner-5] [INFO] [1796116329.916450846] [obstacle_spawner]: spawned mpc_obstacle_0 at (-0.90, -0.13) r=0.10
+[gzserver-1] [INFO] [1796116330.227600088] [turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-4] [INFO] [1796116330.533225658] [spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [burger]
+[gzserver-1] [INFO] [1796116330.800893275] [turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1796116330.801042257] [turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1796116330.807013074] [turtlebot3_diff_drive]: Subscribed to [/cmd_vel]
+[gzserver-1] [INFO] [1796116330.816288070] [turtlebot3_diff_drive]: Advertise odometry on [/odom]
+[gzserver-1] [INFO] [1796116330.826357147] [turtlebot3_diff_drive]: Publishing odom transforms between [odom] and [base_footprint]
+[INFO] [spawn_entity.py-4]: process has finished cleanly [pid 18340]
+[gzserver-1] [INFO] [1796116330.872852428] [turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1796116330.872972778] [turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[obstacle_spawner-5] [INFO] [1796116331.219377290] [obstacle_spawner]: spawned mpc_obstacle_1 at (-0.12, -2.14) r=0.18
+[tracking_controller-3] [INFO] [1796116335.483522499] [tracking_controller]: start: robot [-0.  0.  0.], ref start [ 0.151 -0.073  0.091], duration 66.8s
+[tracking_controller-3] [INFO] [1796116410.593439740] [tracking_controller]: finished; log: /home/rishang/Desktop/Insti_Stuff/Aug26-7th Sem/AR521/EndSemProject/results/gazebo_batch/20261201_144208_obstacles__random_spline__6__samson_cbfqp.csv
+[INFO] [tracking_controller-3]: process has finished cleanly [pid 18338]
+[INFO] [launch]: process[tracking_controller-3] was required: shutting down launched system
+[INFO] [obstacle_extractor-6]: sending signal 'SIGINT' to process[obstacle_extractor-6]
+[INFO] [obstacle_spawner-5]: sending signal 'SIGINT' to process[obstacle_spawner-5]
+[INFO] [robot_state_publisher-2]: sending signal 'SIGINT' to process[robot_state_publisher-2]
+[INFO] [gzserver-1]: sending signal 'SIGINT' to process[gzserver-1]
+[robot_state_publisher-2] [INFO] [1796116411.058358048] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [robot_state_publisher-2]: process has finished cleanly [pid 18336]
+[INFO] [obstacle_extractor-6]: process has finished cleanly [pid 18344]
+[INFO] [gzserver-1]: process has finished cleanly [pid 18334]
+[INFO] [obstacle_spawner-5]: process has finished cleanly [pid 18342]

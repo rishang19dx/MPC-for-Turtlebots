@@ -44,17 +44,20 @@ class CBFSafetyFilter:
     def filter(self, x: np.ndarray, u_nom: np.ndarray, obstacles) -> tuple[np.ndarray, dict]:
         if obstacles is None or len(obstacles) == 0:
             return np.asarray(u_nom, float), {"active": False}
-        obs = np.asarray(obstacles, float).reshape(-1, 3)[: self.M]
+        obs = np.asarray(obstacles, float)
+        obs = (obs.reshape(-1, 3) if obs.ndim == 1 else obs)[: self.M]
+        vel = obs[:, 3:5] if obs.shape[1] >= 5 else np.zeros((len(obs), 2))   # moving obstacles
         c, s = np.cos(x[2]), np.sin(x[2])
         pl = np.array([x[0] + self.l * c, x[1] + self.l * s])
         G = np.array([[c, -self.l * s], [s, self.l * c]])
         A = np.zeros((self.M, 2))
         b = np.full(self.M, -1e6)
-        for j, (ox, oy, r) in enumerate(obs):
+        for j, (ox, oy, r) in enumerate(obs[:, :3]):
             d = pl - np.array([ox, oy])
             h = d @ d - r * r
             A[j] = 2 * d @ G
-            b[j] = -self.alpha * h
+            # dh/dt = 2 d^T (G u - v_obs) >= -alpha h   ->   A u >= -alpha h + 2 d^T v_obs
+            b[j] = -self.alpha * h + 2 * d @ vel[j]
         lim = self.lim
         lbg = np.concatenate([b, np.full(4, -np.inf)])
         ubg = np.concatenate([np.full(self.M, np.inf), np.full(4, lim.wheel_speed_max)])

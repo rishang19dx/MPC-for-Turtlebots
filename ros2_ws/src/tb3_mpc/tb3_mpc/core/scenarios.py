@@ -104,3 +104,42 @@ def make_scenario(family: str, seed: int, offset_pos: float = 0.2, offset_ang: f
         "family": family, "seed": seed, "ref": ref, "offset": offset,
         "x0": robot_start_in_ref(ref, offset), "obstacles": obstacles,
     }
+
+
+def make_dynamic_scenario(seed: int, n_obstacles: int = 2, speed=(0.05, 0.10), radius=(0.08, 0.15),
+                          jitter: float = 3.0, offset_pos: float = 0.2, offset_ang: float = np.pi / 6) -> dict:
+    """Random spline crossed by obstacles that move at constant velocity (moving-obstacle study).
+
+    Each obstacle crosses the path perpendicularly at a point P (30-80 % of the path
+    length), timed to reach P when the reference does (+- ``jitter`` s), and keeps
+    going: waiting for it to pass is always a valid strategy. Uses its own RNG stream,
+    so the static scenarios of :func:`make_scenario` are unchanged.
+    """
+    rng = np.random.default_rng(20_000 + seed)
+    ref = make_reference({"type": "random_spline", "seed": seed})
+    offset = random_offset(rng, offset_pos, offset_ang)
+    x0 = robot_start_in_ref(ref, offset)
+    seg = np.hypot(np.diff(ref.x), np.diff(ref.y))
+    s = np.concatenate([[0.0], np.cumsum(seg)])
+    obs, vel, picked = [], [], []
+    for _ in range(200):
+        if len(obs) == n_obstacles:
+            break
+        si = rng.uniform(0.3, 0.8) * s[-1]
+        if any(abs(si - p) < 0.8 for p in picked):
+            continue
+        i = min(int(np.searchsorted(s, si)), len(ref.x) - 1)
+        P = np.array([ref.x[i], ref.y[i]])
+        th = ref.theta[i]
+        side = rng.choice([-1.0, 1.0])
+        d = side * np.array([-np.sin(th), np.cos(th)])          # unit normal: crosses the path
+        vo = rng.uniform(*speed)
+        t_cross = ref.t[i] + rng.uniform(-jitter, jitter)
+        c0 = P - d * vo * t_cross                                # centre at t = 0
+        if np.hypot(*(c0 - x0[:2])) < 0.6:
+            continue
+        picked.append(si)
+        obs.append([c0[0], c0[1], rng.uniform(*radius)])
+        vel.append(d * vo)
+    return {"family": "random_spline_dynamic", "seed": seed, "ref": ref, "offset": offset, "x0": x0,
+            "obstacles": np.array(obs).reshape(-1, 3), "obstacle_velocity": np.array(vel).reshape(-1, 2)}

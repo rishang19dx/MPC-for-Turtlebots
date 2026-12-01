@@ -19,3 +19,9 @@ report/*.out
 report/*.synctex.gz
 report/*.fdb_latexmk
 report/*.fls
+
+# scratch renders / intermediate files
+presentation/preview/
+brag-output/work/
+jit_tmp*.c
+tmp_casadi_compiler_shell*

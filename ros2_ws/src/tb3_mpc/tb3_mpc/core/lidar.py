@@ -23,7 +23,8 @@ class LidarParams:
     lambda_deg: float = 10.0      # ABD incidence-angle parameter
     sigma_r: float = 0.01         # m, range noise
     min_points: int = 3
-    max_segment_len: float = 0.4  # m, longer segments are chained into several circles
+    max_segment_len: float = 0.7  # m; only longer segments (walls) are chained into several circles.
+    # 0.4 split a single 0.18 m cylinder (visible arc ~0.55 m) into two circles: see Gazebo LiDAR eval
     r_min: float = 0.05
     r_max: float = 0.5
     max_range: float = 3.0        # m, ignore anything further (not relevant for N*dt*v)
@@ -136,3 +137,51 @@ def simulate_scan(pose: np.ndarray, obstacles: np.ndarray, n_beams: int = 360,
         r = r + rng.normal(0, noise, n_beams)
     r[(r < range_min) | (r > range_max)] = np.inf
     return r
+
+
+class ObstacleTracker:
+    """Constant-velocity tracks for LiDAR circles (moving-obstacle extension).
+
+    Greedy nearest-neighbour association within ``gate`` metres, then an alpha-beta
+    filter per track on the centre; the radius is low-passed. Tracks unseen for more
+    than ``max_missed`` scans are dropped. ``update`` returns rows
+    (x, y, r, vx, vy) in the same (world/odom) frame as the input circles.
+    """
+
+    def __init__(self, dt: float, gate: float = 0.3, alpha: float = 0.5, beta: float = 0.15,
+                 max_missed: int = 3):
+        self.dt, self.gate, self.alpha, self.beta, self.max_missed = dt, gate, alpha, beta, max_missed
+        self.reset()
+
+    def reset(self) -> None:
+        self.tracks: list[dict] = []
+
+    def update(self, circles: np.ndarray) -> np.ndarray:
+        circles = np.asarray(circles, float).reshape(-1, 3)
+        dt = self.dt
+        for tr in self.tracks:                       # predict
+            tr["p"] = tr["p"] + tr["v"] * dt
+            tr["missed"] += 1
+        free = list(range(len(circles)))
+        # greedy association, closest pairs first
+        pairs = sorted(((np.hypot(*(circles[i, :2] - tr["p"])), ti, i)
+                        for ti, tr in enumerate(self.tracks) for i in free), key=lambda z: z[0])
+        used_t, used_c = set(), set()
+        for d, ti, i in pairs:
+            if d > self.gate or ti in used_t or i in used_c:
+                continue
+            tr = self.tracks[ti]
+            res = circles[i, :2] - tr["p"]
+            tr["p"] = tr["p"] + self.alpha * res
+            tr["v"] = tr["v"] + self.beta * res / dt
+            tr["r"] = 0.7 * tr["r"] + 0.3 * circles[i, 2]
+            tr["missed"] = 0
+            tr["age"] += 1
+            used_t.add(ti); used_c.add(i)
+        for i in free:
+            if i not in used_c:
+                self.tracks.append({"p": circles[i, :2].copy(), "v": np.zeros(2), "r": circles[i, 2],
+                                    "missed": 0, "age": 1})
+        self.tracks = [t for t in self.tracks if t["missed"] <= self.max_missed]
+        out = [np.r_[t["p"], t["r"], t["v"] if t["age"] >= 3 else np.zeros(2)] for t in self.tracks if t["missed"] == 0]
+        return np.array(out).reshape(-1, 5)

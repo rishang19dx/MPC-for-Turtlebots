@@ -1,0 +1,24 @@
+\begin{table}[!htbp]
+\centering\small
+\caption{Gazebo confirmation runs (headless, encoder odometry, LiDAR obstacle extraction, \SI{10}{Hz} ROS~2 loop) on the same seeds as the kinematic study (6--10 seeds per cell, medians). ``true'' uses the p3d ground-truth pose; ``odom'' is what the controller sees.}\label{tab:gazebo}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrrr}
+\toprule
+reference & controller & kin.\ RMSE [mm] & Gz RMSE true [mm] & Gz RMSE odom [mm] & odom drift [mm] & success kin./Gz [\%] \\
+\midrule
+random spline + obst. & Kanayama + CBF-QP & 1312.04 & 1131.4 & 1130.3 & 6.7 & 50 / 50 \\
+random spline + obst. & NMPC-CBF & 85.38 & 93.2 & 93.1 & 5.8 & 100 / 90 \\
+random spline + obst. & Samson + CBF-QP & 893.35 & 836.2 & 835.0 & 5.2 & 70 / 70 \\
+random spline + obst. & SMC + CBF-QP & 1209.77 & 1193.7 & 1192.6 & 8.8 & 40 / 50 \\
+figure8 & Kanayama & 0.26 & 3.6 & 1.3 & 1.4 & 100 / 100 \\
+figure8 & NMPC & 0.20 & 3.4 & 1.3 & 1.0 & 100 / 100 \\
+figure8 & Samson / backstepping & 0.27 & 3.3 & 1.3 & 1.1 & 100 / 100 \\
+figure8 & Kinematic SMC & 0.09 & 4.2 & 1.2 & 3.2 & 100 / 100 \\
+random spline & Kanayama & 0.52 & 3.6 & 1.9 & 4.4 & 100 / 100 \\
+random spline & NMPC & 0.11 & 3.2 & 1.8 & 1.8 & 100 / 100 \\
+random spline & Samson / backstepping & 0.59 & 3.5 & 1.8 & 3.9 & 100 / 100 \\
+random spline & Kinematic SMC & 0.23 & 5.8 & 1.7 & 12.7 & 100 / 100 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
