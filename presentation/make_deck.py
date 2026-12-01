@@ -516,6 +516,23 @@ First, perception. To represent walls I split long LiDAR segments into chunks an
 
 Second, timing. Scans arrived stamped about 25 milliseconds ahead of the newest odometry transform, so looking up the transform at the scan time always failed. The fix was to queue each scan until its transform arrives, which is what tf2's message filter does.""")
 
+# ================================================================ 14b Hardware: TurtleBot 4
+s = content_slide("7  ·  Hardware", "TurtleBot 4: first laps on the real robot",
+                  cites="robot1, NMPC-CBF figure-8 (a = 0.8 m), cluttered room. Errors relative to the robot's odometry; no ground truth yet. results/tables/hardware_robot1.md")
+picture(s, os.path.join(A, "hardware_robot1_paths.png"), 36, 72, box=(648, 170))
+stat(s, 36, 252, 200, "4.3 mm", "RMSE of the clean lap (max 15 mm), solve 9.2 ms median, no failures", size=20)
+stat(s, 252, 252, 210, "3 of 4", "laps went wrong: a late obstacle detour, weaving, and a solver stuck at its 80 ms cap", color=ACC, size=20)
+callout(s, 478, 252, 206, 100, [[("Next  ", {"bold": True, "color": ACC}),
+                                 ("tape-measured end pose, synced clocks, repeated laps per controller, and a solver restart after a fallback brake.", {})]], size=9)
+notes(s, """[0:50]
+Finally, the real robot. These are our first four laps on the TurtleBot 4, with the same laptop code.
+
+[Point at the right-most lap] The clean lap tracked the reference to about 4 millimetres relative to the robot's odometry, with solve times around 9 milliseconds, the same as in simulation.
+
+The other three went wrong in three different ways, which is useful. [First lap] It tracked well for 54 seconds, then detoured around an obstacle on the last segment. [Second] It weaved around the reference all lap; I don't know why yet, and an obstacle constraint switching on and off or unsynchronised clocks are my candidates. [Third] The solver hit its 80-millisecond cap from the start and the robot braked at 48 seconds and never recovered, exactly the Gazebo seed-6 failure, now on hardware.
+
+These errors are relative to odometry and there are only four laps, so this shows the pipeline works on the robot; it is not yet an accuracy result. Next: tape-measured end poses, synced clocks, repeated laps, and a solver restart after a brake.""")
+
 # ================================================================ E1 Wheel adaptation
 s = content_slide("8  ·  Extensions", "Learning the wheels online fixes NMPC's weak spot",
                   cites="Recursive least squares on (s_R, s_L) over a 10-step window, forgetting 0.95 (tuned on held-out seeds 100–107). 30 paired seeds. results/tables/ext_adaptation.md")

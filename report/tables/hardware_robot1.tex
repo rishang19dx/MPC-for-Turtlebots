@@ -1,0 +1,16 @@
+\begin{table}[!htbp]
+\centering\small
+\caption{TurtleBot 4 (robot1) laps of the figure-8 ($a = 0.8$\,m, 62.8\,s) with NMPC-CBF and LiDAR obstacles in a cluttered room. Errors are relative to the robot's odometry (no ground truth); RMSE and max over $t \in [5, 63]$\,s, final at the end of the log. Clearance is to the nearest inflated obstacle circle (negative: inside the inflation margin).}\label{tab:hardware_robot1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+run & RMSE [mm] & max [mm] & final [mm] & solve med.\ [ms] & p95 [ms] & solver fail. & min.\ clear.\ [m] & max $|\omega|$ [rad/s] \\
+\midrule
+18:43 & 131.8 & 669 & 669 & 12.2 & 21.8 & 0 & -0.10 & 1.90 \\
+19:36 & 109.1 & 222 & 149 & 12.5 & 32.5 & 0 & -0.25 & 1.90 \\
+19:39 & 207.5 & 797 & 803 & 83.4 & 95.1 & 175 & 0.30 & 0.72 \\
+20:09 & 4.3 & 15 & 6 & 9.2 & 17.8 & 0 & 0.00 & 0.28 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
