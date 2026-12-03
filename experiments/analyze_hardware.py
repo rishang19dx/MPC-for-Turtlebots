@@ -76,10 +76,11 @@ def main():
     prefixes = (f"{robot}_",) + (("tb4_",) if robot == "robot1" else ())
     for f in sorted(LOGS.glob("*.csv")):
         name = f.name.split("_", 2)[2]
-        if name.startswith(prefixes):
+        side = f.with_suffix(".json")
+        # custom run names: fall back on the command topic recorded in the sidecar
+        if name.startswith(prefixes) or (side.exists() and f'"/{robot}/cmd_vel_safe"' in side.read_text()):
             if not (out / f.name).exists():
                 shutil.copy2(f, out / f.name)
-            side = f.with_suffix(".json")
             if side.exists():   # rewritten at the end of the run, so refresh it
                 shutil.copy2(side, out / side.name)
     files = sorted(out.glob("2*.csv"))   # run logs; step tests are step_*.csv

@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from tb3_mpc.core import make_controller
+from tb3_mpc.core.references import make_reference
 from tb3_mpc.core import lidar
 from tb3_mpc.core.metrics import episode_metrics
 from tb3_mpc.core.model import BURGER, predict_forward, rk4_step, saturate, wrap_angle
@@ -157,3 +158,15 @@ def test_delay_compensation_helps():
 
 def test_wrap_angle():
     assert np.isclose(wrap_angle(3 * np.pi), -np.pi) or np.isclose(wrap_angle(3 * np.pi), np.pi)
+
+
+def test_restart_after_brake_guesses_stand_still():
+    """Braked after repeated failures: do not restart from a reference that has run ahead."""
+    ref = make_reference({"type": "figure8", "a": 0.8})
+    c = make_controller("nmpc", None, 0.1)
+    x = ref.start_pose.copy()
+    Xr, Ur = ref.horizon(20.0, c.cfg.N, c.cfg.dt)   # reference far from the stopped robot
+    c._fails = c.cfg.max_consecutive_failures + 1
+    guess = c._initial_guess(x, Xr, Ur, c._pack_obstacles(None))
+    assert np.allclose(guess[: c._nX].reshape(c.cfg.N + 1, 3), x)
+    assert np.allclose(guess[c._nX : c._nX + c._nU], 0.0)

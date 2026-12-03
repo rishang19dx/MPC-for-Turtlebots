@@ -272,10 +272,11 @@ class NMPC:
         c = self.cfg
         N = c.N
         if self._w0 is None:
-            # Cold start: follow the reference unless it runs through an obstacle,
-            # in which case start from "stand still" (collision-free by construction).
+            # Cold start: follow the reference, unless it runs through an obstacle or we are braked
+            # after repeated failures (the reference has then run far ahead of the stopped robot, and
+            # starting from it hits the time cap every tick). Then start from "stand still".
             d = np.hypot(Xr[0][:, None] - obs[0][None], Xr[1][:, None] - obs[1][None]) - obs[2][None]
-            if c.obstacle_mode != "none" and (d < 0).any():
+            if self._fails > c.max_consecutive_failures or (c.obstacle_mode != "none" and (d < 0).any()):
                 X = np.tile(x0[:, None], (1, N + 1))
                 U = np.zeros((2, N))
             else:

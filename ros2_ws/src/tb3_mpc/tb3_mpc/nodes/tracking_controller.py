@@ -11,7 +11,7 @@ Publishes
   /mpc/diagnostics (std_msgs/Float64MultiArray, layout in DIAG_FIELDS)
 and writes one CSV row per control tick to ``log_dir``.
 
-Safety layers: stale-odom / stale-obstacle watchdogs, proximity stop, e-stop,
+Safety layers: stale odom / scan / obstacle watchdogs, proximity stop, latched e-stop,
 shared saturation (box + wheel diamond + rate limits), zero command on exit.
 """
 from __future__ import annotations
@@ -51,7 +51,7 @@ from tb3_mpc.nodes.common import declare_dataclass_params, make_path, yaw_from_q
 
 DIAG_FIELDS = ["t", "solve_ms", "success", "e_pos", "e_lat", "e_head", "v", "w",
                "v_raw", "w_raw", "n_obstacles", "min_clearance", "state"]
-STATES = {"waiting": 0, "running": 1, "finished": 2, "stopped_safety": 3, "estop": 4}
+STATES = {"waiting": 0, "running": 1, "finished": 2, "estop": 4}
 
 
 class TrackingController(Node):
@@ -117,10 +117,10 @@ class TrackingController(Node):
 
         # ---------------- state shared between callbacks
         self.lock = threading.Lock()
-        self.odom = None            # (stamp_sec, np.array([x, y, th]))
+        self.odom = None            # (stamp_sec, np.array([x, y, th]), receive_sec)
         self.gt = deque(maxlen=100)  # (stamp, pose) ground truth, evaluation only
         self.obstacles = None       # (stamp_sec, np.ndarray (K,3))
-        self.front_min = math.inf
+        self.front = None           # (receive_sec, nearest range in the forward sector)
         self.estop = False
         self.cmd_hist = deque(maxlen=50)  # (time_sec, u) commands sent
         self.u_sent = np.zeros(2)
@@ -174,7 +174,7 @@ class TrackingController(Node):
         x = np.array([p.position.x, p.position.y, yaw_from_quat(p.orientation)])
         stamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
         with self.lock:
-            self.odom = (stamp, x)
+            self.odom = (stamp, x, self.now())
             if self.t_first_odom is None:
                 self.t_first_odom = self.now()
 
@@ -201,7 +201,7 @@ class TrackingController(Node):
         r_min = max(msg.range_min, 0.05, self.get_parameter("self_filter_range").value)
         valid = np.isfinite(r) & (r > r_min) & (np.abs(ang) < sector)
         with self.lock:
-            self.front_min = float(r[valid].min()) if valid.any() else math.inf
+            self.front = (self.now(), float(r[valid].min()) if valid.any() else math.inf)
 
     def on_ground_truth(self, msg: Odometry):
         p = msg.pose.pose
@@ -210,10 +210,10 @@ class TrackingController(Node):
             self.gt.append((stamp, np.array([p.position.x, p.position.y, yaw_from_quat(p.orientation)])))
 
     def on_estop(self, msg: Bool):
-        with self.lock:
+        with self.lock:   # latched for the life of the run: a later "false" must not resume it
             if msg.data and not self.estop:
                 self.get_logger().warn("E-STOP received")
-            self.estop = bool(msg.data)
+                self.estop = True
 
     # ------------------------------------------------------------ helpers
     def publish_cmd(self, u):
@@ -229,9 +229,16 @@ class TrackingController(Node):
 
     def stop(self, reason: str | None = None):
         self.publish_cmd(np.zeros(2))
-        self.u_sent = np.zeros(2)
+        self.record_sent(np.zeros(2))
         if reason:
             self.get_logger().warn(reason, throttle_duration_sec=1.0)
+
+    def record_sent(self, u):
+        """Every command published must be known to delay compensation and the controller's rate cost."""
+        self.u_sent = u
+        self.cmd_hist.append((self.now(), u.copy()))
+        if hasattr(self.controller, "set_applied_input"):
+            self.controller.set_applied_input(u)
 
     def compensate(self, x, t_meas, t_now):
         """Predict the state at t_now + tau using the commands actually sent.
@@ -257,7 +264,7 @@ class TrackingController(Node):
     def on_timer(self):
         t_now = self.now()
         with self.lock:
-            odom, obstacles, front_min, estop = self.odom, self.obstacles, self.front_min, self.estop
+            odom, obstacles, front, estop = self.odom, self.obstacles, self.front, self.estop
             gt_hist = list(self.gt)
         if estop:
             self.state = "estop"
@@ -277,7 +284,7 @@ class TrackingController(Node):
             self.state = "running"
             self.get_logger().info(f"start: robot {np.round(odom[1], 3)}, ref start "
                                    f"{np.round(self.ref.start_pose, 3)}, duration {self.ref.duration:.1f}s")
-        if self.state in ("finished", "stopped_safety"):
+        if self.state == "finished":
             return
 
         t = t_now - self.t0
@@ -291,8 +298,12 @@ class TrackingController(Node):
 
         # ---- watchdogs
         odom_age = t_now - odom[0]
-        if odom_age > self.get_parameter("odom_timeout").value:
+        # header stamps come from the robot's clock, receive time from ours: either one being old stops
+        if max(odom_age, t_now - odom[2]) > self.get_parameter("odom_timeout").value:
             return self.stop(f"stale odom ({odom_age:.2f}s) -> zero command")
+        if front is None or t_now - front[0] > self.get_parameter("obstacle_timeout").value:
+            return self.stop("no fresh scan for the proximity stop -> zero command")
+        front_min = front[1]
         obs_list = None
         if self.use_obstacles:
             if obstacles is None or t_now - obstacles[0] > self.get_parameter("obstacle_timeout").value:
@@ -310,11 +321,8 @@ class TrackingController(Node):
         if front_min < self.get_parameter("proximity_stop_distance").value and u[0] > 0:
             u[0] = 0.0
             self.get_logger().warn(f"proximity stop ({front_min:.2f} m)", throttle_duration_sec=1.0)
-        if hasattr(self.controller, "set_applied_input"):
-            self.controller.set_applied_input(u)
         self.publish_cmd(u)
-        self.u_sent = u
-        self.cmd_hist.append((t_now, u.copy()))
+        self.record_sent(u)
 
         # ---- diagnostics / logging
         xr, ur = self.ref.sample(t)

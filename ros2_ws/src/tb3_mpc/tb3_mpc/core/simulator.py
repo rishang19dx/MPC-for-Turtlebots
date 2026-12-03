@@ -65,8 +65,7 @@ def run_episode(controller, ref: Reference, x0: np.ndarray, obstacles=None,
     obs_vel = np.asarray(obstacle_velocity, float).reshape(-1, 2) if moving else np.zeros((len(true_obs), 2))
     obs0 = true_obs.copy()
     known_obs = inflate(true_obs, lim, ep.inflation_margin)
-    from . import lidar as _lidar
-    tracker = _lidar.ObstacleTracker(dt) if ep.track_obstacles else None
+    tracker = lidar.ObstacleTracker(dt) if ep.track_obstacles else None
 
     controller.reset()
     x = np.asarray(x0, float).copy()

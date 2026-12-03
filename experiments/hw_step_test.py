@@ -18,6 +18,7 @@ import argparse
 import csv
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 import rclpy
@@ -74,6 +75,7 @@ def main():
     ap.add_argument("--ns", default="robot1", help="robot topic namespace ('' for an un-namespaced Burger)")
     a = ap.parse_args(remove_ros_args(sys.argv)[1:])   # --ros-args -r /odom:=... are for rclpy
     assert 0 < a.v <= 0.22, "keep the step within the Burger's 0.22 m/s so both robots are tested alike"
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)   # fail before driving, not after
     rclpy.init(args=sys.argv)
     node = StepTest(a)
     t_step = None

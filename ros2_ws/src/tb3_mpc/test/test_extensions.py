@@ -5,7 +5,7 @@ from tb3_mpc.core import make_controller
 from tb3_mpc.core.adaptation import WheelScaleEstimator, input_map
 from tb3_mpc.core.lidar import ObstacleTracker
 from tb3_mpc.core.metrics import episode_metrics
-from tb3_mpc.core.model import BURGER, body_twist, rk4_step, wheel_speeds
+from tb3_mpc.core.model import body_twist, rk4_step, wheel_speeds
 from tb3_mpc.core.references import circle, random_spline
 from tb3_mpc.core.safety_filter import CBFSafetyFilter
 from tb3_mpc.core.scenarios import make_dynamic_scenario, make_scenario

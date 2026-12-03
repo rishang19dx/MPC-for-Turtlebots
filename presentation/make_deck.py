@@ -386,7 +386,7 @@ The kinematic simulator provides the statistics: 30 paired seeds per cell, acros
 
 Gazebo replays the same seeds through the real software stack, with wheel-encoder odometry as feedback and the LiDAR pipeline in the loop; Gazebo's perfect pose is used only for scoring.
 
-The hardware tier is a TurtleBot 4, driven by the same laptop nodes; those runs are still being completed, so I won't claim numbers from them today.
+The hardware tier is a TurtleBot 4, driven by the same laptop nodes; those are demonstration laps measured against odometry only, so I treat them as a demonstration and not as an accuracy result.
 
 The design is paired: one seed fixes everything random, so differences between controllers are differences between controllers. I use paired Wilcoxon tests with Holm correction.""")
 
@@ -523,7 +523,7 @@ picture(s, os.path.join(A, "hardware_robot1_paths.png"), 36, 72, box=(648, 170))
 stat(s, 36, 252, 200, "4.3 mm", "RMSE of the clean lap (max 15 mm), solve 9.2 ms median, no failures", size=20)
 stat(s, 252, 252, 210, "3 of 4", "laps went wrong: a late obstacle detour, weaving, and a solver stuck at its 80 ms cap", color=ACC, size=20)
 callout(s, 478, 252, 206, 100, [[("Next  ", {"bold": True, "color": ACC}),
-                                 ("tape-measured end pose, synced clocks, repeated laps per controller, and a solver restart after a fallback brake.", {})]], size=9)
+                                 ("tape-measured end pose, synced clocks, repeated laps per controller, and repeating the laps with the stand-still solver restart.", {})]], size=9)
 notes(s, """[0:50]
 Finally, the real robot. These are our first four laps on the TurtleBot 4, with the same laptop code.
 
@@ -531,7 +531,7 @@ Finally, the real robot. These are our first four laps on the TurtleBot 4, with 
 
 The other three went wrong in three different ways, which is useful. [First lap] It tracked well for 54 seconds, then detoured around an obstacle on the last segment. [Second] It weaved around the reference all lap; I don't know why yet, and an obstacle constraint switching on and off or unsynchronised clocks are my candidates. [Third] The solver hit its 80-millisecond cap from the start and the robot braked at 48 seconds and never recovered, exactly the Gazebo seed-6 failure, now on hardware.
 
-These errors are relative to odometry and there are only four laps, so this shows the pipeline works on the robot; it is not yet an accuracy result. Next: tape-measured end poses, synced clocks, repeated laps, and a solver restart after a brake.""")
+These errors are relative to odometry and there are only four laps, so this shows the pipeline works on the robot; it is not yet an accuracy result. Next: tape-measured end poses, synced clocks, and repeated laps with the stand-still solver restart.""")
 
 # ================================================================ E1 Wheel adaptation
 s = content_slide("8  ·  Extensions", "Learning the wheels online fixes NMPC's weak spot",
@@ -650,7 +650,7 @@ Thank you. I'm happy to take questions.
 Likely questions:
 - Why not a terminal set? It can make the problem infeasible near obstacles; I verified convergence empirically instead.
 - Why does the CBF-QP filter deadlock? It is minimally invasive and one step ahead: it removes only the unsafe component of the nominal command, which still points at the reference behind the obstacle.
-- Hardware? Same nodes; demonstration runs are in progress, so no hardware numbers are claimed.""")
+- Hardware accuracy? Not claimed: demonstration laps only, errors against odometry, no ground truth.""")
 
 prs.save(OUT)
 print("saved", OUT, "slides:", len(prs.slides))
