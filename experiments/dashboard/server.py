@@ -281,7 +281,9 @@ def make_app(node: DashNode, robot: str) -> Starlette:
         common = [f"controller:={ctrl}", f"reference:={ref}", f"safety_filter:={b('safety_filter', False)}",
                   f"use_obstacles:={b('use_obstacles', True)}", f"rviz:={b('rviz', False)}",
                   f"delay_compensation:={float(body.get('delay_compensation', 0.0 if sim else 0.15))}",
-                  f"run_name:={name}", f"notes:={str(body.get('notes', '')).strip()}"]
+                  f"run_name:={name}"]
+        if str(body.get("notes", "")).strip():   # an empty notes:= is rejected by ros2 launch
+            common.append(f"notes:={str(body['notes']).strip()}")
         if sim:
             cmd = ["ros2", "launch", "tb3_mpc", "sim.launch.py", *common, f"gui:={b('gui', False)}",
                    f"obstacle_seed:={int(body.get('obstacle_seed', 3))}"]

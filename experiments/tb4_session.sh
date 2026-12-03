@@ -61,5 +61,5 @@ fi
 read -r -p 'delay_compensation to use [0.15]: ' DC; DC=\${DC:-0.15}
 read -r -p 'Notes for the run log (optional, e.g. obstacles moved, battery %): ' NOTES
 read -r -p 'Place the robot at the start pose. Press Enter to START the figure-8 run ($RUN): '
-ros2 launch tb3_mpc real.launch.py namespace:=$NS controller:=nmpc reference:='{\"type\": \"figure8\", \"a\": 0.8}' delay_compensation:=\$DC run_name:=$RUN notes:=\"\$NOTES\"
+ros2 launch tb3_mpc real.launch.py namespace:=$NS controller:=nmpc reference:='{\"type\": \"figure8\", \"a\": 0.8}' delay_compensation:=\$DC run_name:=$RUN \${NOTES:+notes:=\"\$NOTES\"}
 exec bash"
