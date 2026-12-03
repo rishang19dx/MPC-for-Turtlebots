@@ -41,8 +41,8 @@ def patched_burger_sdf() -> str:
         sdf = sdf.replace("<publish_wheel_tf>false</publish_wheel_tf>",
                           "<publish_wheel_tf>false</publish_wheel_tf>\n      <odometry_source>0</odometry_source>")
     sdf = sdf.replace("</model>", P3D, 1)
-    out = os.path.join(tempfile.gettempdir(), "tb3_mpc_burger_gt.sdf")
-    with open(out, "w") as f:
+    fd, out = tempfile.mkstemp(prefix="tb3_mpc_burger_gt_", suffix=".sdf")   # parallel runs must not share it
+    with os.fdopen(fd, "w") as f:
         f.write(sdf)
     return out
 

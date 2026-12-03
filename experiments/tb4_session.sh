@@ -45,7 +45,6 @@ laptop)
   until ros2 node list 2>/dev/null | grep -q cmd_vel_relay; do sleep 2; done
   read -r -p 'Relay up. STEP TEST (0.15 m/s for 3 s, keep 1 m clear): Enter to run, s + Enter to skip: ' ANS
   if [ "$ANS" != s ]; then
-    mkdir -p "results/hardware/$NS"
     python3 experiments/hw_step_test.py --ns "$NS" --topic "/$NS/cmd_vel_safe" \
       --out "results/hardware/$NS/step_$(date +%Y%m%d_%H%M%S).csv" || true
   fi

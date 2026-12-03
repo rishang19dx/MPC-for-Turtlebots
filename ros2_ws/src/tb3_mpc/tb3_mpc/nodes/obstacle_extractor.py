@@ -40,7 +40,6 @@ class ObstacleExtractor(Node):
         self.tf_listener = TransformListener(self.tf_buffer, self, spin_thread=True)
         self.declare_parameter("tf_wait", 0.25)
         self.pending = None   # (scan, receive time) waiting for its transform
-        self.dropped = 0
         self.create_subscription(LaserScan, "/scan", self.on_scan, qos_profile_sensor_data)
         self.create_timer(0.01, self.on_tf_timer)
         self.pub = self.create_publisher(Float32MultiArray, "/obstacles", 10)
@@ -72,9 +71,9 @@ class ObstacleExtractor(Node):
     # the transform at its stamp is available; fall back to the latest transform only
     # if it has not arrived within ``tf_wait`` seconds.
     def on_scan(self, msg: LaserScan):
-        if self.pending is not None:
-            self.dropped += 1
-        self.pending = (msg, self.get_clock().now())
+        # keep the wait start of a replaced scan, or tf_wait never expires while scans keep arriving
+        since = self.pending[1] if self.pending is not None else self.get_clock().now()
+        self.pending = (msg, since)
 
     def on_tf_timer(self):
         if self.pending is None:

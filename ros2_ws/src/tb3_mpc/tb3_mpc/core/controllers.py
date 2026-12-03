@@ -160,6 +160,3 @@ class SlidingMode(Controller):
              + g.K_w * sat(s_w / g.phi) + g.P_w * s_w) / den
         v = w * ey + ur[0] * np.cos(eth) + (g.K_v * sat(s_v / g.phi) + g.P_v * s_v) / g.k1
         return np.array([v, w]), {"err": np.array([ex, ey, eth]), "s": np.array([s_v, s_w])}
-
-
-BASELINES = {"kanayama": Kanayama, "samson": Samson, "smc": SlidingMode}

@@ -107,6 +107,7 @@ To see the 3D TurtleBot 4 in RViz instead of only the odometry arrow, install it
 
 | Symptom | Fix |
 | --- | --- |
+| Controller log: "no fresh scan for the proximity stop" | the robot holds still by design: check `/<ns>/scan` and `/<ns>/tf_static` arrive |
 | Laptop sees no `/<ns>/...` topics | `source experiments/tb4_env.sh <ns>` in that terminal (plain multicast discovery cannot see the robot); wait a few seconds and list again; `ping` the robot's address |
 | Relay window shows "relay exited" | re-run the command it prints; on the robot, `pgrep -af cmd_vel_relay` shows whether it is running |
 | Controller log: "no tf for the LiDAR mount yet" | `/<ns>/tf_static` not received; check `ros2 topic echo --once /<ns>/tf_static` |

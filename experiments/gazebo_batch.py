@@ -101,7 +101,7 @@ def run(task: dict, slot: int) -> dict:
             "lidar_csv": f"{task['run_name']}_lidar.csv" if use_obs else None,
             "offset": sc["offset"].tolist(), "obstacles": sc["obstacles"].tolist(),
             "ref_duration": sc["ref"].duration, "end_pose": sc["ref"].end_pose.tolist()}
-    if csvs and status in ("ok", "exit 0"):
+    if csvs and status == "ok":
         (OUT / f"{task['run_name']}.json").write_text(json.dumps(meta))
     return meta
 

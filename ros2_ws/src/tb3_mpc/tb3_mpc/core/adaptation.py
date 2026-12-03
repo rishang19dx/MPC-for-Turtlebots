@@ -54,8 +54,6 @@ class WheelScaleEstimator:
             return self.theta
         xs, us = list(self._x), list(self._u)[-self.W:]
         a, dt = self.a, self.dt
-        rows, ys = [], []
-        cx = cy = 0.0
         phi_px, phi_py, phi_th = np.zeros(2), np.zeros(2), np.zeros(2)
         for j, u in enumerate(us):
             vr, vl = u[0] + a * u[1], u[0] - a * u[1]

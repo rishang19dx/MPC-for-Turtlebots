@@ -2,7 +2,7 @@
 
 Defaults are the TurtleBot 4 "robot1": its drivers start at boot, so this starts only the relay
 (-> /robot1/cmd_vel). Without building the package, run the relay directly instead:
-  python3 cmd_vel_relay.py --ros-args -p out_topic:=/robot1/cmd_vel
+  python3 cmd_vel_relay.py --ros-args -p in_topic:=/robot1/cmd_vel_safe -p out_topic:=/robot1/cmd_vel
 
 TurtleBot3 Burger (starts the driver too):
   ros2 launch tb3_mpc robot.launch.py bringup:=true out_topic:=/cmd_vel
@@ -29,6 +29,7 @@ def launch_setup(context, *args, **kwargs):
     actions.append(Node(package="tb3_mpc", executable="cmd_vel_relay", output="screen",
                         parameters=[{"out_stamped": lc("out_stamped").lower() == "true",
                                      "timeout": float(lc("timeout")),
+                                     "in_topic": lc("out_topic") + "_safe",   # what real.launch.py publishes
                                      "out_topic": lc("out_topic")}]))
     return actions
 
