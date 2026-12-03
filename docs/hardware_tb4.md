@@ -37,7 +37,7 @@ cd ~/ar521_ws && source /opt/ros/humble/setup.bash && colcon build --symlink-ins
 ```
 
 **Robot** (once per code change to the relay): copy the relay, then check the command type
-(`tb4_session.sh` does both). For `robot2` use 172.18.43.161 and `/robot2/cmd_vel`.
+(the `relay` pane does both). For `robot2` use 172.18.43.161 and `/robot2/cmd_vel`.
 
 ```bash
 scp ros2_ws/src/tb3_mpc/tb3_mpc/nodes/cmd_vel_relay.py ubuntu@172.18.43.182:~/    # laptop, project root
@@ -49,55 +49,28 @@ reported `Twist`.
 
 ## Every run
 
-`experiments/tb4_session.sh robot1` (or `robot2`) opens the three terminals below with the commands
-already in them, and asks for Enter before anything moves the robot. To do it by hand (shown for
-`robot1`; for `robot2` swap the address and namespace):
+```bash
+experiments/tb4_session.sh robot1            # or robot2: one Terminator window with three panes
+experiments/tb4_session.sh robot1 relay      # or run one pane in your own shell (relay | laptop | estop)
+```
 
-1. **Robot terminal: start the relay first.**
+1. **relay** (start first): copies the relay to the robot and runs it. Type the SSH password here.
+2. **laptop**: waits for the relay, offers the step test, asks for `delay_compensation` and notes, and
+   starts the figure-8 (`a = 0.8`, about 1.6 m x 0.8 m plus margin) only when you press Enter. The
+   reference is anchored at the robot's pose when the run starts.
+3. **estop**: press Enter to stop. The relay then holds zero velocity until you restart it.
 
-    ```bash
-    ssh -t ubuntu@172.18.43.182 'bash -ic "python3 ~/cmd_vel_relay.py --ros-args -p in_topic:=/robot1/cmd_vel_safe -p out_topic:=/robot1/cmd_vel"'
-    ```
+Other runs: source the environment (`source experiments/tb4_env.sh robot1`) and call the launch file,
+for example a baseline with the safety filter:
 
-2. **Laptop terminal: environment and checks** (every new terminal, from the project root).
-
-    ```bash
-    source experiments/tb4_env.sh robot1   # domain 1, Fast DDS, joins robot1's discovery server
-    ros2 topic list | grep robot1          # /robot1/odom, /robot1/scan, /robot1/tf must be there
-    ```
-
-    `tb4_env.sh` sets `ROS_DOMAIN_ID=1`, `RMW_IMPLEMENTATION=rmw_fastrtps_cpp`,
-    `ROS_LOCALHOST_ONLY=0` (your `~/.bashrc` sets it to 1), `ROS_DISCOVERY_SERVER` for that robot's
-    server and a super-client profile written to `~/.ros/` (Fast DDS will not load one from a path with
-    a space), then restarts the `ros2` daemon.
-
-3. **E-stop terminal**, same environment, command typed and ready:
-
-    ```bash
-    ros2 topic pub --once /estop std_msgs/msg/Bool "{data: true}"
-    ```
-
-4. **Step test** (once per session; 0.15 m/s for 3 s, keep 1 m clear ahead). It prints
-   `-> set delay_compensation:=...`.
-
-    ```bash
-    python3 experiments/hw_step_test.py --v 0.15 --duration 3 --ns robot1 --topic /robot1/cmd_vel_safe --out results/hardware/robot1/step_$(date +%Y%m%d_%H%M%S).csv
-    ```
-
-5. **Run.** Place the robot at the start of the trajectory (the reference is anchored at its pose
-   when the run starts; the figure-8 with `a = 0.8` needs about 1.6 m x 0.8 m plus margin).
-
-    ```bash
-    ros2 launch tb3_mpc real.launch.py namespace:=robot1 controller:=nmpc \
-        reference:='{"type": "figure8", "a": 0.8}' delay_compensation:=0.15 run_name:=robot1_fig8_nmpc_01
-    ```
-
-    Baseline with the safety filter: `controller:=smc safety_filter:=true`. Without obstacles:
-    `use_obstacles:=false`.
+```bash
+ros2 launch tb3_mpc real.launch.py namespace:=robot1 controller:=smc safety_filter:=true \
+    reference:='{"type": "figure8", "a": 0.8}' delay_compensation:=0.15 run_name:=robot1_fig8_smc_01
+```
 
 Logs: `~/tb3_mpc_logs/real/<date>_<time>_<run_name>.csv` on the laptop, with a `.json` next to it holding
 every setting of the run, the code version and the notes typed at launch (`notes:="..."`; the session
-script and the dashboard ask for them).
+script asks for them).
 
 After a session, document the runs:
 
@@ -110,29 +83,7 @@ This copies the new logs into `results/hardware/<robot>/`, updates the table and
 Add what you saw (obstacles moved, odd behaviour) to `results/hardware/run_notes.yaml` under the log's
 file name and run it again. Step tests are saved as `results/hardware/<robot>/step_<date>_<time>.csv`.
 
-## Dashboard (browser): watch and drive runs from one page
-
-Start the relay on the robot as above (the ROBOT window of `tb4_session.sh`; close its LAPTOP
-window, or just don't start a run there), then on the laptop:
-
-```bash
-experiments/dashboard.sh robot1          # or robot2; sim for a headless Gazebo run; opens http://localhost:8765
-```
-
-| Area | What it shows / does |
-|---|---|
-| Header | battery, odom and scan rates, whether the relay on the robot is up, controller state |
-| Map | top-down odom frame: reference (dashed), driven path, NMPC prediction, LiDAR scan, inflated obstacles; drag to pan, wheel to zoom, *fit* / *follow* |
-| Plots | last 30 s of tracking error, solve time against the 80 ms cap (red dots: solver fallbacks), v and ω |
-| Run | controller, reference preset or JSON, delay compensation, obstacles / CBF-QP filter / RViz; Start and Stop (Stop = Ctrl-C to the launch, so the controller sends a zero command); step test |
-| E-STOP | big button or the space bar; publishes `/estop` (relay and controller latch it until the next run) |
-| Past runs | this robot's logs with RMSE, max error, solve times and solver failures |
-
-Runs are child processes of the dashboard: closing it (Ctrl-C) stops the run. The relay stays in its
-own SSH window because it needs the robot password.
-
-RViz (`rviz:=true`, or the RViz box in the dashboard) shows the same layers. To see the 3D TurtleBot 4
-there instead of only the odometry arrow, install its meshes once:
+To see the 3D TurtleBot 4 in RViz instead of only the odometry arrow, install its meshes once:
 `sudo apt install ros-humble-turtlebot4-description ros-humble-irobot-create-description`.
 
 ## TurtleBot 4 specifics handled in code
@@ -147,7 +98,7 @@ there instead of only the odometry arrow, install its meshes once:
 
 ## Stopping
 
-- E-stop terminal: run the prepared command; the run ends.
+- E-stop pane: press Enter.
 - Ctrl-C in the laptop terminal: the relay sees no commands for 0.3 s and stops the robot.
 - Ctrl-C in the robot terminal stops the relay (it sends a final zero).
 - Physical: lift the robot or press its power button.

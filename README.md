@@ -112,9 +112,8 @@ EndSemProject/
 │   ├── analyze_gazebo.py       Gazebo vs kinematic tables, LiDAR accuracy
 │   ├── hw_step_test.py         hardware step test: dead time, lag, sensor rates
 │   ├── tb4_env.sh              laptop env for a TurtleBot 4 (Fast DDS discovery server)
-│   ├── tb4_session.sh          opens the robot-relay / controller / e-stop terminals
+│   ├── tb4_session.sh          relay / controller / e-stop panes (Terminator)
 │   ├── analyze_hardware.py     hardware-run table and figures from the controller logs
-│   ├── dashboard.sh, dashboard/  browser dashboard for hardware and sim runs
 │   ├── make_animations.py      data-driven MP4/GIF animations
 │   ├── record_gazebo.sh        Gazebo scene-camera recording -> MP4/GIF
 │   └── trail_still.sh          long-exposure still from a recording
@@ -215,9 +214,8 @@ ros2 topic pub --once /estop std_msgs/msg/Bool "{data: true}"     # emergency st
 TurtleBot 4 (`robot1` at 172.18.43.182, `robot2` at 172.18.43.161): the hardware launch files default to `robot1`. Step-by-step guide: [docs/hardware_tb4.md](docs/hardware_tb4.md). In short:
 
 ```bash
-experiments/tb4_session.sh robot1            # or robot2; opens relay, controller and E-STOP terminals
+experiments/tb4_session.sh robot1            # or robot2; relay, controller and E-STOP panes in one window
 python3 experiments/analyze_hardware.py robot1   # after the runs: table + figures in results/
-experiments/dashboard.sh robot1              # browser dashboard: live map, health, plots, start/stop, E-STOP
 ```
 
 Work through the hardware checklist in [PLAN.md](PLAN.md) before the first run:
