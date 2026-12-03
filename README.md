@@ -1,17 +1,18 @@
-# NMPC trajectory tracking with obstacle avoidance — TurtleBot3 Burger
+# NMPC trajectory tracking with obstacle avoidance — TurtleBot3 / TurtleBot 4
 
 AR-521 *Control for Robotic Systems* end-semester project.
 
 A nonlinear model predictive controller (CasADi + IPOPT, multiple shooting) tracks
-reference trajectories on a TurtleBot3 Burger. It avoids LiDAR-detected obstacles
+reference trajectories for a differential-drive robot. It avoids LiDAR-detected obstacles
 using control-barrier-function (CBF) constraints. The same code runs in a fast
-Python simulator for Monte Carlo statistics, in Gazebo, and on the real robot. It
+Python simulator for Monte Carlo statistics, in Gazebo (TurtleBot3 Burger), and on a
+real TurtleBot 4 over ROS 2. It
 is benchmarked against three classical tracking controllers (Kanayama,
 Samson/backstepping, sliding mode), all held to the same fairness rules.
 
 | | |
 |---|---|
-| Robot | TurtleBot3 Burger (v ≤ 0.22 m/s, ω ≤ 2.84 rad/s, wheel limit \|v\| + 0.08\|ω\| ≤ 0.22) |
+| Robot | TurtleBot3 Burger in simulation (v ≤ 0.22 m/s, ω ≤ 2.84 rad/s, wheel limit \|v\| + 0.08\|ω\| ≤ 0.22) · TurtleBot 4 on hardware (v ≤ 0.306 m/s, ω ≤ 1.9 rad/s) |
 | Stack | Ubuntu 22.04 · ROS 2 Humble · Gazebo Classic 11 · Python 3.10 · CasADi ≥ 3.6 |
 | Controllers | NMPC (none / DC / CBF / potential-field obstacle arms) · Kanayama · Samson ≡ kinematic backstepping · kinematic SMC · CBF-QP safety filter for baselines |
 | Sensing | `/odom` (encoders + IMU heading) for state feedback · `/scan` → segmented circles → `/obstacles` |
@@ -61,13 +62,19 @@ tables are in [results/tables/](results/tables/) and figures in
 | *Extension:* wheel-scale adaptation | Online RLS on the wheel scales fixes the NMPC's weak spot: at 5% wheel asymmetry RMSE drops **6.59 → 0.19 mm** (SMC: 0.79 mm); nominal unchanged; 2–3% worse under pose noise. Simulation only (true-pose feedback). |
 | *Extension:* moving obstacles | Obstacles crossing the path at 10–15 cm/s, LiDAR + constant-velocity tracker for all arms: **NMPC with obstacle prediction 97% success vs 43% with the static assumption** (57% collisions); velocity-aware baselines 67–87%. At 5–10 cm/s prediction does not change success (90 vs 93%). |
 | *Extension:* path following (MPCC) | Negative result: tuned with the same budget, MPCC reaches the goal less often (93% / 67% vs 100%) and follows the path more loosely than the tracking NMPC, whose chord-cutting is confined to the detour (0.4 mm path error away from obstacles). |
+| Hardware (TurtleBot 4, robot1) | First 4 figure-8 laps, NMPC-CBF in a cluttered room, errors vs odometry (no ground truth): the clean lap tracked to **4.3 mm RMSE** (max 15 mm) with 9.2 ms median solves. The other three show real failure modes: a late obstacle detour, unexplained weaving, and the solver stuck at its 80 ms cap until the fallback brake stopped the robot (the Gazebo failure, reproduced). A demonstration, not an accuracy result. |
 | *Extension:* solvers | Same NMPC-CBF problem, serial: **IPOPT + JIT-compiled C is ~13% faster** (median 5.4 → 4.7 ms, p99 12.9 → 11.1 ms) with identical results. SQP-RTI with generic QP solvers (qpOASES, OSQP) was slower and reached the goal in only 55–60% of runs. |
+
+![TurtleBot 4 laps](results/figures/hardware_robot1_paths.png)
+
+*robot1 laps: reference (dashed) vs driven path from odometry; red = solver fallback brake. Table: [results/tables/hardware_robot1.md](results/tables/hardware_robot1.md).*
 
 ## Repository layout
 
 ```
 EndSemProject/
 ├── PLAN.md                     intent, architecture, 14-day schedule, hardware checklist
+├── docs/hardware_tb4.md        step-by-step TurtleBot 4 hardware guide
 ├── reports/                    design research report (sources for every decision)
 ├── research_notes/             raw research notes behind the report
 ├── ros2_ws/src/tb3_mpc/        ROS 2 ament_python package
@@ -104,6 +111,9 @@ EndSemProject/
 │   ├── gazebo_batch.py         headless Gazebo replay of benchmark seeds (parallel)
 │   ├── analyze_gazebo.py       Gazebo vs kinematic tables, LiDAR accuracy
 │   ├── hw_step_test.py         hardware step test: dead time, lag, sensor rates
+│   ├── tb4_env.sh              laptop env for a TurtleBot 4 (Fast DDS discovery server)
+│   ├── tb4_session.sh          opens the robot-relay / controller / e-stop terminals
+│   ├── analyze_hardware.py     hardware-run table and figures from the controller logs
 │   ├── make_animations.py      data-driven MP4/GIF animations
 │   ├── record_gazebo.sh        Gazebo scene-camera recording -> MP4/GIF
 │   └── trail_still.sh          long-exposure still from a recording
@@ -201,7 +211,12 @@ ros2 launch tb3_mpc real.launch.py robot_model:=burger namespace:= controller:=n
 ros2 topic pub --once /estop std_msgs/msg/Bool "{data: true}"     # emergency stop
 ```
 
-TurtleBot 4 (`robot1`, 172.18.43.182): the hardware launch files default to it; see [docs/hardware_tb4.md](docs/hardware_tb4.md) and run `experiments/tb4_session.sh` to open the session terminals.
+TurtleBot 4 (`robot1` at 172.18.43.182, `robot2` at 172.18.43.161): the hardware launch files default to `robot1`. Step-by-step guide: [docs/hardware_tb4.md](docs/hardware_tb4.md). In short:
+
+```bash
+experiments/tb4_session.sh robot1            # or robot2; opens relay, controller and E-STOP terminals
+python3 experiments/analyze_hardware.py robot1   # after the runs: table + figures in results/
+```
 
 Work through the hardware checklist in [PLAN.md](PLAN.md) before the first run:
 chrony, multicast, the `cmd_vel` message type, the latency step test and the
