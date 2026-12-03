@@ -38,3 +38,27 @@
     Clean lap (5.6 mm RMSE), but solves were about 6x slower than on 1 Dec (median 56 ms, p95 81 ms)
     and 4 ticks fell back to the previous plan; no brake. Cause not found: no leftover ROS or Gazebo
     processes and a normal power profile afterwards. Close to the solver-cap failure of the 19:39 run.
+
+# ---- 2026-12-03 afternoon: laptop on battery (6% at 14:23), power profile power-saver, CPU about 1 GHz
+# of 4.4 GHz. The same offline NMPC benchmark (8 obstacles) gave a median 22-32 ms instead of 9-12 ms.
+20261203_141212_robot1_figure8_nmpc_141210.csv:
+  notes: >-
+    Laptop on battery in power-saver, so solves were slow throughout (median 55 ms, 70-100 ms from
+    15 s). A close obstacle at 33-48 s (clearance about 0) pushed the solver to its 80 ms cap: 68
+    fallbacks, 47 brake ticks, error up to 0.3 m. This run did recover (back to about 10 mm from 51 s).
+    Ended by e-stop.
+
+20261203_141621_robot1_figure8_nmpc_141613.csv:
+  notes: >-
+    Same battery / power-saver condition. Obstacle appeared at about 27 s (clearance -0.04 m); the
+    solver hit its cap, braked, and never recovered although clearance returned to 0.7 m: 233 brake
+    ticks, the robot stood still for 30 s while the reference ran 0.9 m ahead. Ended by e-stop.
+
+20261203_142011_robot1_fig8_nmpc_141854.csv:
+  notes: >-
+    delay_compensation 0.12 from the step test (dead time 104 ms, lag 41 ms). Obstacle appeared at
+    about 15.7 s (clearance 1.03 -> 0.43 m in 0.6 s) and the robot kept closing at 0.08 m/s; solves
+    were 70-95 ms. First brake at 22.8 s, then 255 brake ticks and no successful solve to the end of
+    the log (error 1.6 m). Same battery / power-saver condition.
+    Cause of non-recovery: after 3 failed solves the controller drops its warm start and cold-starts
+    every tick, while the reference keeps running ahead of the stopped robot.

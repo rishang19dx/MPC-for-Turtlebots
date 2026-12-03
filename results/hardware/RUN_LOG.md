@@ -11,6 +11,9 @@ Errors are relative to the robot's own odometry (no ground truth); RMSE and max 
 | 3 | 2026-12-01 19:39 | robot1 | nmpc | figure8 (a = 0.8) | n/r | 207.5 | 797 | 803 | 83.4 / 95.1 | 175 | solver-cap brake from 48.6 s, did not recover; 175 solver fallbacks, slow solves (median 83 ms) |
 | 4 | 2026-12-01 20:09 | robot1 | nmpc | figure8 (a = 0.8) | n/r | 4.3 | 15 | 6 | 9.2 / 17.8 | 0 | clean lap |
 | 5 | 2026-12-03 13:36 | robot1 | nmpc | figure8 (a = 0.8) | n/r | 5.6 | 18 | 5 | 56.1 / 81.3 | 4 | clean lap; 4 solver fallbacks, slow solves (median 56 ms) |
+| 6 | 2026-12-03 14:12 | robot1 | nmpc | figure8 (a = 0.8) | 0.15 s | 63.4 | 308 | 1 | 54.6 / 90.4 | 68 | large tracking error; 68 solver fallbacks, slow solves (median 55 ms) |
+| 7 | 2026-12-03 14:16 | robot1 | nmpc | figure8 (a = 0.8) | 0.15 s | 499.9 | 937 | 17 | 79.2 / 97.2 | 246 | large tracking error; 246 solver fallbacks, slow solves (median 79 ms) |
+| 8 | 2026-12-03 14:20 | robot1 | nmpc | figure8 (a = 0.8) | 0.12 s | 957.5 | 1599 | 1175 | 87.0 / 97.6 | 268 | solver-cap brake from 22.8 s, did not recover; 268 solver fallbacks, slow solves (median 87 ms) |
 
 n/r: not recorded (runs before the settings sidecar existed).
 
@@ -49,6 +52,29 @@ n/r: not recorded (runs before the settings sidecar existed).
 - Result: clean lap; 4 solver fallbacks, slow solves (median 56 ms). RMSE 5.6 mm, max 18 mm, final 5 mm; solve median 56.1 ms, p95 81.3 ms, max 100 ms; 4 solver fallbacks, 0 brake ticks; min clearance 0.39 m; max |w| 0.31 rad/s; odometry age median 64 ms; duration 63 s.
 - Notes: Clean lap (5.6 mm RMSE), but solves were about 6x slower than on 1 Dec (median 56 ms, p95 81 ms) and 4 ticks fell back to the previous plan; no brake. Cause not found: no leftover ROS or Gazebo processes and a normal power profile afterwards. Close to the solver-cap failure of the 19:39 run.
 
+## 6. 2026-12-03 14:12 · robot1 · nmpc · figure8 (a = 0.8)
+
+- Log: [robot1/20261203_141212_robot1_figure8_nmpc_141210.csv](robot1/20261203_141212_robot1_figure8_nmpc_141210.csv) · settings: [20261203_141212_robot1_figure8_nmpc_141210.json](robot1/20261203_141212_robot1_figure8_nmpc_141210.json)
+- Settings: `controller=nmpc`, `reference={"type": "figure8", "a": 0.8}`, `delay_compensation=0.15`, `use_obstacles=True`, `safety_filter=False`, `robot_model=tb4`, `cmd_vel_topic=/robot1/cmd_vel_safe`, `proximity_stop_distance=0.25`, `self_filter_range=0.2`, code `2eb8275`
+- Ended 14:13:54 in state `estop`
+- Result: large tracking error; 68 solver fallbacks, slow solves (median 55 ms). RMSE 63.4 mm, max 308 mm, final 1 mm; solve median 54.6 ms, p95 90.4 ms, max 107 ms; 68 solver fallbacks, 47 brake ticks; min clearance -0.00 m; max |w| 0.90 rad/s; odometry age median 96 ms; duration 66 s.
+- Notes: Laptop on battery in power-saver, so solves were slow throughout (median 55 ms, 70-100 ms from 15 s). A close obstacle at 33-48 s (clearance about 0) pushed the solver to its 80 ms cap: 68 fallbacks, 47 brake ticks, error up to 0.3 m. This run did recover (back to about 10 mm from 51 s). Ended by e-stop.
+
+## 7. 2026-12-03 14:16 · robot1 · nmpc · figure8 (a = 0.8)
+
+- Log: [robot1/20261203_141621_robot1_figure8_nmpc_141613.csv](robot1/20261203_141621_robot1_figure8_nmpc_141613.csv) · settings: [20261203_141621_robot1_figure8_nmpc_141613.json](robot1/20261203_141621_robot1_figure8_nmpc_141613.json)
+- Settings: `controller=nmpc`, `reference={"type": "figure8", "a": 0.8}`, `delay_compensation=0.15`, `use_obstacles=True`, `safety_filter=False`, `robot_model=tb4`, `cmd_vel_topic=/robot1/cmd_vel_safe`, `proximity_stop_distance=0.25`, `self_filter_range=0.2`, code `2eb8275`
+- Ended 14:18:41 in state `estop`
+- Result: large tracking error; 246 solver fallbacks, slow solves (median 79 ms). RMSE 499.9 mm, max 937 mm, final 17 mm; solve median 79.2 ms, p95 97.2 ms, max 152 ms; 246 solver fallbacks, 233 brake ticks; min clearance -0.04 m; max |w| 1.52 rad/s; odometry age median 116 ms; duration 66 s.
+- Notes: Same battery / power-saver condition. Obstacle appeared at about 27 s (clearance -0.04 m); the solver hit its cap, braked, and never recovered although clearance returned to 0.7 m: 233 brake ticks, the robot stood still for 30 s while the reference ran 0.9 m ahead. Ended by e-stop.
+
+## 8. 2026-12-03 14:20 · robot1 · nmpc · figure8 (a = 0.8)
+
+- Log: [robot1/20261203_142011_robot1_fig8_nmpc_141854.csv](robot1/20261203_142011_robot1_fig8_nmpc_141854.csv) · settings: [20261203_142011_robot1_fig8_nmpc_141854.json](robot1/20261203_142011_robot1_fig8_nmpc_141854.json)
+- Settings: `controller=nmpc`, `reference={"type": "figure8", "a": 0.8}`, `delay_compensation=0.12`, `use_obstacles=True`, `safety_filter=False`, `robot_model=tb4`, `cmd_vel_topic=/robot1/cmd_vel_safe`, `proximity_stop_distance=0.25`, `self_filter_range=0.2`, code `2eb8275`
+- Result: solver-cap brake from 22.8 s, did not recover; 268 solver fallbacks, slow solves (median 87 ms). RMSE 957.5 mm, max 1599 mm, final 1175 mm; solve median 87.0 ms, p95 97.6 ms, max 104 ms; 268 solver fallbacks, 255 brake ticks; min clearance 0.00 m; max |w| 0.64 rad/s; odometry age median 126 ms; duration 57 s.
+- Notes: delay_compensation 0.12 from the step test (dead time 104 ms, lag 41 ms). Obstacle appeared at about 15.7 s (clearance 1.03 -> 0.43 m in 0.6 s) and the robot kept closing at 0.08 m/s; solves were 70-95 ms. First brake at 22.8 s, then 255 brake ticks and no successful solve to the end of the log (error 1.6 m). Same battery / power-saver condition. Cause of non-recovery: after 3 failed solves the controller drops its warm start and cold-starts every tick, while the reference keeps running ahead of the stopped robot.
+
 ## Step tests
 
 0.15 m/s forward command for 3 s (`experiments/hw_step_test.py`); speed from odometry.
@@ -58,3 +84,7 @@ n/r: not recorded (runs before the settings sidecar existed).
 | 2026-12-01 19:39 | robot1 | [step_20261201_193900.csv](robot1/step_20261201_193900.csv) | 0.161 | 0.144 |  |
 | 2026-12-01 20:08 | robot1 | [step_20261201_200853.csv](robot1/step_20261201_200853.csv) | 0.174 | 0.145 |  |
 | 2026-12-03 13:36 | robot1 | [step_20261203_133606.csv](robot1/step_20261203_133606.csv) | 0.170 | 0.144 |  |
+| 2026-12-03 14:08 | robot1 | [step_20261203_140805.csv](robot1/step_20261203_140805.csv) | 0.162 | 0.145 |  |
+| 2026-12-03 14:08 | robot1 | [step_20261203_140850.csv](robot1/step_20261203_140850.csv) | 0.177 | 0.145 |  |
+| 2026-12-03 14:12 | robot1 | [step_20261203_141201.csv](robot1/step_20261203_141201.csv) | 0.164 | 0.146 |  |
+| 2026-12-03 14:19 | robot1 | [step_20261203_141915.csv](robot1/step_20261203_141915.csv) | 0.173 | 0.145 |  |
