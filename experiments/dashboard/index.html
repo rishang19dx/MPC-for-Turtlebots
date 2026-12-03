@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d1117; --panel: #151b23; --panel2: #1b222c; --line: #262f3b; --ink: #e6edf3; --muted: #8b96a5;
+  --dim: #5b6676; --accent: #3b9eff; --ref: #8b96a5; --trail: #3b9eff; --pred: #ff9f1c; --scan: #4ade80;
+  --obs: #f0506e; --ok: #3fb950; --warn: #d29922; --bad: #f85149; --robot: #e6edf3;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 13px/1.4 Inter, system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+  background: var(--panel); flex-wrap: wrap; }
+h1 { font-size: 15px; font-weight: 700; margin: 0; letter-spacing: .2px; }
+h1 span { color: var(--muted); font-weight: 500; }
+.pill { font: 600 12px var(--mono); padding: 3px 9px; border-radius: 99px; background: #1f6feb22; color: var(--accent);
+  border: 1px solid #1f6feb55; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.chip { display: flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 8px; background: var(--panel2);
+  border: 1px solid var(--line); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.chip b { color: var(--ink); font: 600 12px var(--mono); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+.dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); } .dot.warn { background: var(--warn); }
+.dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+.batt { width: 26px; height: 12px; border: 1.5px solid var(--muted); border-radius: 3px; position: relative; padding: 1px; }
+.batt::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; background: var(--muted); }
+.batt i { display: block; height: 100%; border-radius: 1px; background: var(--ok); width: 0; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; padding: 12px; height: calc(100% - 53px); }
+.col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.card h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 10px;
+  font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.card h2 .sp { flex: 1; }
+#mapcard { flex: 1; min-height: 300px; position: relative; padding: 0; overflow: hidden; }
+#map { width: 100%; height: 100%; display: block; cursor: grab; }
+.maptools { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.legend { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 14px; font-size: 11px; color: var(--muted);
+  background: #0d1117cc; padding: 6px 10px; border-radius: 8px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.maptitle { position: absolute; left: 12px; top: 10px; font-size: 11px; color: var(--muted); text-transform: uppercase;
+  letter-spacing: 1px; font-weight: 600; }
+.maptitle b { color: var(--ink); font: 600 12px var(--mono); text-transform: none; letter-spacing: 0; margin-left: 8px; }
+.plots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.plot canvas { width: 100%; height: 120px; display: block; }
+.plot .val { font: 600 18px var(--mono); }
+.plot .unit { color: var(--muted); font-size: 11px; margin-left: 4px; }
+
+label { display: block; color: var(--muted); font-size: 11px; margin: 8px 0 4px; }
+select, input[type=text], input[type=number] { width: 100%; background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px; font: 12px var(--mono); }
+select:focus, input:focus { outline: none; border-color: var(--accent); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; }
+.toggles label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: 12px; cursor: pointer; }
+button { font: 600 12px Inter, sans-serif; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2);
+  color: var(--ink); padding: 8px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button.primary { background: #1f6feb; border-color: #1f6feb; }
+button.small { padding: 4px 8px; font-size: 11px; background: #0d1117cc; }
+button.small.on { border-color: var(--accent); color: var(--accent); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+#estop { width: 100%; padding: 18px; font-size: 18px; font-weight: 800; letter-spacing: 2px; border-radius: 12px;
+  background: radial-gradient(circle at 50% 30%, #ff5c5c, #c4161c); border: 2px solid #ff8080; color: #fff;
+  box-shadow: 0 6px 24px #c4161c55; }
+#estop:hover { filter: brightness(1.1); }
+#estop small { display: block; font-size: 10px; letter-spacing: 1px; font-weight: 600; opacity: .8; margin-top: 2px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.tile { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.tile span { display: block; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .6px; }
+.tile b { font: 600 15px var(--mono); }
+.state { font: 700 11px var(--mono); padding: 2px 8px; border-radius: 6px; background: var(--panel2); color: var(--muted); }
+.state.running { background: #3fb95022; color: var(--ok); } .state.estop, .state.stopped_safety { background: #f8514922; color: var(--bad); }
+.state.finished { background: #1f6feb22; color: var(--accent); }
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.tabs button { padding: 4px 10px; font-size: 11px; }
+.tabs button.on { border-color: var(--accent); color: var(--accent); }
+#log { font: 11px/1.45 var(--mono); color: #b8c4d2; background: var(--bg); border-radius: 8px; padding: 8px;
+  height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 0; }
+#log .w { color: var(--warn); } #log .e { color: var(--bad); }
+table { width: 100%; border-collapse: collapse; font: 11px var(--mono); }
+th { text-align: right; color: var(--muted); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #1c232d; }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+#runswrap { height: 180px; overflow: auto; }
+.good { color: var(--ok); } .badv { color: var(--bad); }
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line);
+  padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 9; }
+#toast.show { opacity: 1; }
+.side { overflow: auto; }
+.hint { color: var(--dim); font-size: 11px; margin-top: 8px; }
+@media (max-width: 1000px) {
+  main { grid-template-columns: 1fr; height: auto; }
+  #mapcard { height: 60vh; }
+  .plots { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>NMPC <span>· robot dashboard</span></h1>
+  <span class="pill" id="robotpill">…</span>
+  <div class="chips">
+    <div class="chip"><span class="dot" id="d-link"></span>link</div>
+    <div class="chip"><span class="dot" id="d-odom"></span>odom <b id="v-odom">–</b></div>
+    <div class="chip"><span class="dot" id="d-scan"></span>scan <b id="v-scan">–</b></div>
+    <div class="chip" id="c-relay"><span class="dot" id="d-relay"></span>relay <b id="v-relay">–</b></div>
+    <div class="chip" id="c-batt"><span class="batt"><i id="battbar"></i></span><b id="v-batt">–</b></div>
+    <div class="chip">controller <span class="state" id="v-state">offline</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="col">
+    <div class="card" id="mapcard">
+      <canvas id="map"></canvas>
+      <div class="maptitle">Top-down · odom frame <b id="v-pose">–</b></div>
+      <div class="maptools">
+        <button class="small" id="b-follow">follow</button>
+        <button class="small" id="b-fit">fit</button>
+        <button class="small on" id="b-scan">scan</button>
+        <button class="small" id="b-clear">clear trail</button>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--ref)"></i>reference</span>
+        <span><i style="background:var(--trail)"></i>driven</span>
+        <span><i style="background:var(--pred)"></i>NMPC prediction</span>
+        <span><i style="background:var(--scan)"></i>LiDAR</span>
+        <span><i style="background:var(--obs)"></i>obstacles (inflated)</span>
+      </div>
+    </div>
+    <div class="plots">
+      <div class="card plot"><h2>Tracking error <span class="sp"></span><span class="val" id="pv-e">–</span><span class="unit">mm</span></h2><canvas id="p-e"></canvas></div>
+      <div class="card plot"><h2>Solve time <span class="sp"></span><span class="val" id="pv-s">–</span><span class="unit">ms</span></h2><canvas id="p-s"></canvas></div>
+      <div class="card plot"><h2>Command <span style="text-transform:none;letter-spacing:0;font-weight:500"><i style="color:var(--trail)">━</i> v <i style="color:var(--scan)">━</i> ω</span><span class="sp"></span><span class="val" id="pv-v">–</span><span class="unit">m/s</span></h2><canvas id="p-v"></canvas></div>
+    </div>
+  </div>
+
+  <div class="col side">
+    <button id="estop">E-STOP<small>SPACE BAR · LATCHES UNTIL THE NEXT RUN</small></button>
+
+    <div class="card">
+      <h2>Run <span class="sp"></span><span id="v-job" style="text-transform:none;letter-spacing:0;font:600 11px var(--mono)"></span></h2>
+      <div class="row">
+        <div><label>Controller</label>
+          <select id="f-ctrl"><option>nmpc</option><option>kanayama</option><option>samson</option><option>smc</option></select></div>
+        <div><label>Delay comp. [s]</label><input type="number" id="f-dc" step="0.05" min="0" max="0.5" value="0.15"></div>
+      </div>
+      <label>Reference</label>
+      <select id="f-refp">
+        <option value='{"type": "figure8", "a": 0.8}'>Figure-8, a = 0.8 m (≈63 s)</option>
+        <option value='{"type": "figure8", "a": 0.6}'>Figure-8, a = 0.6 m (small room)</option>
+        <option value='{"type": "circle", "radius": 0.6, "speed": 0.15}'>Circle, r = 0.6 m</option>
+        <option value='{"type": "lissajous", "peak_speed": 0.16}'>Lissajous</option>
+        <option value='{"type": "point_to_point", "start": [0, 0, 0], "goal": [1.5, 0, 0]}'>Point to point, 1.5 m</option>
+        <option value="custom">Custom JSON…</option>
+      </select>
+      <input type="text" id="f-ref" style="margin-top:6px" value='{"type": "figure8", "a": 0.8}'>
+      <label>Run name (optional)</label>
+      <input type="text" id="f-name" placeholder="auto: robot_reference_controller_time">
+      <label>Notes (saved with the run log)</label>
+      <input type="text" id="f-notes" placeholder="e.g. chairs moved, battery 60%, new start spot">
+      <div class="toggles">
+        <label><input type="checkbox" id="f-obs" checked> LiDAR obstacles</label>
+        <label><input type="checkbox" id="f-sf"> CBF-QP filter</label>
+        <label><input type="checkbox" id="f-rviz"> RViz</label>
+        <label id="l-gui" style="display:none"><input type="checkbox" id="f-gui"> Gazebo GUI</label>
+      </div>
+      <div class="btns">
+        <button class="primary" id="b-start">▶ Start run</button>
+        <button id="b-stop">■ Stop</button>
+      </div>
+      <button id="b-step" style="width:100%;margin-top:8px">Step test · 0.15 m/s for 3 s</button>
+      <div class="hint" id="hint">Place the robot at the start pose with ~1 m clear before starting. The relay must be running on the robot.</div>
+    </div>
+
+    <div class="card">
+      <h2>Live</h2>
+      <div class="tiles">
+        <div class="tile"><span>t</span><b id="t-t">–</b></div>
+        <div class="tile"><span>v</span><b id="t-v">–</b></div>
+        <div class="tile"><span>ω</span><b id="t-w">–</b></div>
+        <div class="tile"><span>heading err</span><b id="t-h">–</b></div>
+        <div class="tile"><span>obstacles</span><b id="t-n">–</b></div>
+        <div class="tile"><span>clearance</span><b id="t-c">–</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs"><button class="on" data-tab="log">Log</button><button data-tab="runs">Past runs</button></div>
+      <pre id="log">No run yet.</pre>
+      <div id="runswrap" style="display:none"><table id="runs"></table></div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let S = null, REF = [], info = {}, follow = false, showScan = true, trailCut = 0;
+const view = { cx: 0, cy: 0, scale: 120 };   // px per metre
+
+function toast(msg, bad) { const t = $("toast"); t.textContent = msg; t.style.borderColor = bad ? css("--bad") : css("--line");
+  t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); }
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+}
+
+// ---------------------------------------------------------------- controls
+fetch("/api/info").then(r => r.json()).then(j => {
+  info = j; $("robotpill").textContent = j.sim ? "simulation" : `${j.robot} · ${j.ip}`;
+  document.title = `${j.sim ? "Sim" : j.robot} Dashboard`;
+  if (j.sim) { $("f-dc").value = 0; $("l-gui").style.display = ""; $("b-step").style.display = "none"; $("c-relay").style.display = "none";
+    $("hint").textContent = "Simulation: Gazebo runs headless unless Gazebo GUI is ticked."; }
+});
+$("f-refp").onchange = e => { if (e.target.value !== "custom") $("f-ref").value = e.target.value; else $("f-ref").focus(); };
+async function estop() { try { await post("/api/estop"); toast("E-STOP sent", true); } catch (e) { toast(e.message, true); } }
+$("estop").onclick = estop;
+document.addEventListener("keydown", e => { if (e.code === "Space" && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); estop(); } });
+$("b-start").onclick = async () => {
+  if (!info.sim && S && S.relay === false && !confirm("The relay on the robot is not up, so the robot will not move. Start anyway?")) return;
+  try {
+    const j = await post("/api/start", { controller: $("f-ctrl").value, reference: $("f-ref").value,
+      delay_compensation: +$("f-dc").value, run_name: $("f-name").value.trim(), notes: $("f-notes").value.trim(), use_obstacles: $("f-obs").checked,
+      safety_filter: $("f-sf").checked, rviz: $("f-rviz").checked, gui: $("f-gui").checked });
+    toast(`Started ${j.run_name}`); REF = []; trailCut = 0;
+  } catch (e) { toast(e.message, true); }
+};
+$("b-stop").onclick = async () => { await post("/api/stop"); toast("Stopping (Ctrl-C)…"); };
+$("b-step").onclick = async () => {
+  if (!confirm("The robot drives forward 0.45 m. Is 1 m in front clear?")) return;
+  try { await post("/api/step_test"); toast("Step test running"); } catch (e) { toast(e.message, true); }
+};
+$("b-follow").onclick = e => { follow = !follow; e.target.classList.toggle("on", follow); };
+$("b-scan").onclick = e => { showScan = !showScan; e.target.classList.toggle("on", showScan); };
+$("b-fit").onclick = () => { follow = false; $("b-follow").classList.remove("on"); fit(); };
+$("b-clear").onclick = () => { trailCut = S ? S.trail.length : 0; };
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  $("log").style.display = b.dataset.tab === "log" ? "" : "none"; $("runswrap").style.display = b.dataset.tab === "runs" ? "" : "none";
+  if (b.dataset.tab === "runs") loadRuns();
+});
+async function loadRuns() {
+  const rows = await fetch("/api/runs").then(r => r.json());
+  const f = (v, d = 1) => v == null ? "–" : (+v).toFixed(d);
+  $("runs").innerHTML = "<tr><th>when</th><th>run</th><th>RMSE mm</th><th>max</th><th>solve med</th><th>p95</th><th>fail</th></tr>" +
+    rows.map(r => `<tr><td>${r.date}</td><td title="${r.file}">${r.name.replace(/_\d{6}$/, "")}</td>
+      <td class="${r.rmse_mm < 20 ? "good" : r.rmse_mm > 100 ? "badv" : ""}">${f(r.rmse_mm)}</td><td>${f(r.max_mm, 0)}</td>
+      <td class="${r.solve_med_ms > 50 ? "badv" : ""}">${f(r.solve_med_ms)}</td><td>${f(r.solve_p95_ms)}</td>
+      <td class="${r.solver_failures > 0 ? "badv" : ""}">${r.solver_failures ?? "–"}</td></tr>`).join("");
+}
+
+// ---------------------------------------------------------------- map
+const map = $("map"), ctx = map.getContext("2d");
+let drag = null;
+map.onmousedown = e => { drag = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy }; map.style.cursor = "grabbing"; };
+window.onmouseup = () => { drag = null; map.style.cursor = "grab"; };
+window.onmousemove = e => { if (!drag) return; follow = false; $("b-follow").classList.remove("on");
+  view.cx = drag.cx - (e.clientX - drag.x) / view.scale; view.cy = drag.cy + (e.clientY - drag.y) / view.scale; };
+map.onwheel = e => { e.preventDefault(); view.scale = Math.min(800, Math.max(20, view.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); };
+function fit() {
+  const pts = REF.length ? REF : (S && S.trail.length ? S.trail : null);
+  if (!pts) return;
+  let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9];
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2;
+  const r = map.getBoundingClientRect();
+  view.scale = Math.min(r.width / (x1 - x0 + 1.2), r.height / (y1 - y0 + 1.2));
+}
+function W2S(x, y) { const r = map._r; return [r.width / 2 + (x - view.cx) * view.scale, r.height / 2 - (y - view.cy) * view.scale]; }
+function poly(pts, color, width, dash) {
+  if (!pts || pts.length < 2) return;
+  ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.lineJoin = ctx.lineCap = "round";
+  pts.forEach(([x, y], i) => { const [u, v] = W2S(x, y); i ? ctx.lineTo(u, v) : ctx.moveTo(u, v); });
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function drawMap() {
+  const dpr = devicePixelRatio || 1, r = map.getBoundingClientRect(); map._r = r;
+  if (map.width !== Math.round(r.width * dpr) || map.height !== Math.round(r.height * dpr)) {
+    map.width = Math.round(r.width * dpr); map.height = Math.round(r.height * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = css("--bg"); ctx.fillRect(0, 0, r.width, r.height);
+  if (S && S.pose && follow) { view.cx += (S.pose[0] - view.cx) * 0.15; view.cy += (S.pose[1] - view.cy) * 0.15; }
+  // grid: 0.5 m minor, 1 m major
+  const step = view.scale < 60 ? 1 : 0.5;
+  const xa = view.cx - r.width / 2 / view.scale, xb = view.cx + r.width / 2 / view.scale;
+  const ya = view.cy - r.height / 2 / view.scale, yb = view.cy + r.height / 2 / view.scale;
+  ctx.lineWidth = 1;
+  for (let x = Math.floor(xa / step) * step; x <= xb; x += step) { const [u] = W2S(x, 0);
+    ctx.strokeStyle = Math.abs(x % 1) < 1e-6 ? "#222b37" : "#181f28"; ctx.beginPath(); ctx.moveTo(u, 0); ctx.lineTo(u, r.height); ctx.stroke(); }
+  for (let y = Math.floor(ya / step) * step; y <= yb; y += step) { const [, v] = W2S(0, y);
+    ctx.strokeStyle = Math.abs(y % 1) < 1e-6 ? "#222b37" : "#181f28"; ctx.beginPath(); ctx.moveTo(0, v); ctx.lineTo(r.width, v); ctx.stroke(); }
+  // origin axes
+  const [ox, oy] = W2S(0, 0); ctx.lineWidth = 2;
+  ctx.strokeStyle = "#f0506e88"; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + 0.3 * view.scale, oy); ctx.stroke();
+  ctx.strokeStyle = "#4ade8088"; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy - 0.3 * view.scale); ctx.stroke();
+  // scale bar
+  ctx.fillStyle = css("--dim"); ctx.font = "11px JetBrains Mono, monospace";
+  ctx.fillRect(r.width - 20 - view.scale * step, r.height - 22, view.scale * step, 2); ctx.fillText(`${step} m`, r.width - 20 - view.scale * step, r.height - 28);
+  if (!S) return;
+  if (showScan && S.scan) { ctx.fillStyle = css("--scan"); ctx.globalAlpha = 0.85;
+    for (const [x, y] of S.scan) { const [u, v] = W2S(x, y); ctx.fillRect(u - 1.5, v - 1.5, 3, 3); } ctx.globalAlpha = 1; }
+  for (const [x, y, rr] of S.obstacles || []) { const [u, v] = W2S(x, y);
+    ctx.beginPath(); ctx.arc(u, v, rr * view.scale, 0, 2 * Math.PI); ctx.fillStyle = "#f0506e1f"; ctx.fill();
+    ctx.strokeStyle = css("--obs"); ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([]); }
+  poly(REF, css("--ref"), 1.5, [6, 5]);
+  poly(S.trail.slice(trailCut), css("--trail"), 3);
+  poly(S.pred, css("--pred"), 3);
+  for (const [x, y] of S.pred || []) { const [u, v] = W2S(x, y); ctx.fillStyle = css("--pred"); ctx.beginPath(); ctx.arc(u, v, 2.5, 0, 7); ctx.fill(); }
+  if (S.pose) {   // TurtleBot 4 footprint, radius 0.171 m
+    const [x, y, th] = S.pose, [u, v] = W2S(x, y), R = 0.171 * view.scale;
+    ctx.save(); ctx.translate(u, v); ctx.rotate(-th);
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 2 * Math.PI); ctx.fillStyle = "#e6edf322"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = css("--robot"); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(R * 1.25, 0); ctx.lineTo(R * 0.35, -R * 0.45); ctx.lineTo(R * 0.35, R * 0.45); ctx.closePath();
+    ctx.fillStyle = css("--robot"); ctx.fill(); ctx.restore();
+  }
+}
+
+// ---------------------------------------------------------------- plots
+function plot(id, series, opts) {
+  const c = $(id), g = c.getContext("2d"), dpr = devicePixelRatio || 1, r = c.getBoundingClientRect();
+  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height);
+  const H = S ? S.hist : [];
+  const pad = { l: 34, r: 6, t: 6, b: 16 }, w = r.width - pad.l - pad.r, h = r.height - pad.t - pad.b;
+  const t1 = H.length ? H[H.length - 1][0] : 30, t0 = t1 - 30;
+  let lo = opts.lo, hi = opts.hi;
+  if (opts.auto) { for (const row of H) if (row[0] >= t0) for (const s of series) { const v = row[s.i]; if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } } }
+  const X = t => pad.l + (t - t0) / 30 * w, Y = v => pad.t + h - (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo || 1) * h;
+  g.font = "10px JetBrains Mono, monospace"; g.fillStyle = css("--dim"); g.strokeStyle = "#1c232d"; g.lineWidth = 1;
+  for (let k = 0; k <= 2; k++) { const v = lo + (hi - lo) * k / 2, y = Y(v); g.beginPath(); g.moveTo(pad.l, y); g.lineTo(pad.l + w, y); g.stroke();
+    g.fillText(Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2), 2, y + 3); }
+  g.fillText(`${Math.max(0, t0).toFixed(0)} s`, pad.l, r.height - 3); g.fillText(`${t1.toFixed(0)} s`, pad.l + w - 26, r.height - 3);
+  if (opts.cap != null) { g.strokeStyle = css("--bad"); g.setLineDash([4, 3]); g.beginPath(); g.moveTo(pad.l, Y(opts.cap)); g.lineTo(pad.l + w, Y(opts.cap)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = css("--bad"); g.fillText(`${opts.cap} ms cap`, pad.l + w - 62, Y(opts.cap) - 4); }
+  for (const s of series) { g.strokeStyle = s.c; g.lineWidth = 1.8; g.beginPath(); let first = true;
+    for (const row of H) { if (row[0] < t0 || row[s.i] == null) continue; const x = X(row[0]), y = Y(row[s.i]); first ? g.moveTo(x, y) : g.lineTo(x, y); first = false; }
+    g.stroke(); }
+  if (opts.fails) { g.fillStyle = css("--bad"); for (const row of H) if (row[0] >= t0 && row[5] === 0) { g.beginPath(); g.arc(X(row[0]), Y(row[2]), 3, 0, 7); g.fill(); } }
+}
+
+// ---------------------------------------------------------------- status
+const fmt = (v, d = 2) => v == null ? "–" : (+v).toFixed(d);
+function dot(id, cls) { $(id).className = "dot " + (cls || ""); }
+function render() {
+  if (!S) return;
+  const r = S.rates;
+  $("v-odom").textContent = `${r.odom.toFixed(0)} Hz`; dot("d-odom", r.odom > 10 ? "ok" : r.odom > 0 ? "warn" : "bad");
+  $("v-scan").textContent = `${r.scan.toFixed(1)} Hz`; dot("d-scan", r.scan > 4 ? (S.tf_ok ? "ok" : "warn") : r.scan > 0 ? "warn" : "bad");
+  if ("relay" in S) { $("v-relay").textContent = S.relay ? "up" : "down"; dot("d-relay", S.relay ? "ok" : "bad"); }
+  if (S.battery) { const p = S.battery.pct; $("v-batt").textContent = `${p.toFixed(0)}%${S.battery.charging ? " ⚡" : ""}`;
+    $("battbar").style.width = `${Math.max(4, p)}%`; $("battbar").style.background = p > 40 ? css("--ok") : p > 20 ? css("--warn") : css("--bad"); }
+  else if (info.sim) $("c-batt").style.display = "none";
+  const d = S.diag || {}, st = S.controller_live ? d.state : (d.state === "finished" ? "finished" : "offline");
+  $("v-state").textContent = st; $("v-state").className = "state " + st;
+  $("v-pose").textContent = S.pose ? `x ${fmt(S.pose[0])}  y ${fmt(S.pose[1])}  θ ${fmt(S.pose[2] * 57.2958, 0)}°` : "no odometry";
+  $("pv-e").textContent = d.e_pos != null ? (1e3 * d.e_pos).toFixed(1) : "–";
+  $("pv-s").textContent = d.solve_ms != null ? d.solve_ms.toFixed(1) : "–";
+  $("pv-s").style.color = d.solve_ms > 60 ? css("--bad") : d.solve_ms > 30 ? css("--warn") : "";
+  $("pv-v").textContent = d.v != null ? d.v.toFixed(3) : "–";
+  $("t-t").textContent = d.t != null ? `${d.t.toFixed(1)} s` : "–"; $("t-v").textContent = fmt(d.v, 3); $("t-w").textContent = fmt(d.w, 2);
+  $("t-h").textContent = d.e_head != null ? `${(d.e_head * 57.2958).toFixed(1)}°` : "–";
+  $("t-n").textContent = d.n_obstacles != null ? d.n_obstacles.toFixed(0) : "–";
+  $("t-c").textContent = d.min_clearance != null ? `${d.min_clearance.toFixed(2)} m` : "–";
+  const j = S.job; $("v-job").textContent = j.running ? `${j.kind} · ${j.elapsed.toFixed(0)} s` : (j.code != null ? `last exit ${j.code}` : "");
+  $("b-start").disabled = j.running; $("b-step").disabled = j.running; $("b-stop").disabled = !j.running;
+  const L = $("log"), atEnd = L.scrollTop + L.clientHeight >= L.scrollHeight - 20;
+  if (S.log.length) { L.innerHTML = S.log.map(l => { const e = l.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      return /ERROR|Traceback|failed/i.test(l) ? `<span class="e">${e}</span>` : /WARN/.test(l) ? `<span class="w">${e}</span>` : e; }).join("\n");
+    if (atEnd) L.scrollTop = L.scrollHeight; }
+  plot("p-e", [{ i: 1, c: css("--trail") }], { lo: 0, hi: 20, auto: true });
+  plot("p-s", [{ i: 2, c: css("--pred") }], { lo: 0, hi: 90, cap: 80, fails: true });
+  plot("p-v", [{ i: 3, c: css("--trail") }, { i: 4, c: css("--scan") }], { lo: -0.5, hi: 0.5, auto: true });
+}
+
+// ---------------------------------------------------------------- socket
+let lastJobRunning = false, fitted = false, centred = false;
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => dot("d-link", "ok");
+  ws.onclose = () => { dot("d-link", "bad"); setTimeout(connect, 1000); };
+  ws.onmessage = e => {
+    S = JSON.parse(e.data);
+    if (S.ref) { REF = S.ref; if (REF.length) fit(); }
+    else if (!fitted && S.trail.length > 5) fit();
+    else if (!fitted && S.pose && !centred) { view.cx = S.pose[0]; view.cy = S.pose[1]; centred = true; }
+    if (REF.length || S.trail.length > 5) fitted = true;
+    if (lastJobRunning && !S.job.running && $("runswrap").style.display !== "none") loadRuns();
+    lastJobRunning = S.job.running;
+    render();
+  };
+}
+connect();
+(function loop() { drawMap(); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>

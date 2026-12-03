@@ -70,7 +70,7 @@ def launch_setup(context, *args, **kwargs):
                       parameters=[params_file, common, {
                           "controller": lc("controller"), "safety_filter": lc("safety_filter").lower() == "true",
                           "reference": lc("reference"), "ref_offset": offset,
-                          "use_obstacles": use_obstacles, "run_name": lc("run_name"),
+                          "use_obstacles": use_obstacles, "run_name": lc("run_name"), "notes": lc("notes"),
                           "start_delay": 4.0, "exit_on_finish": lc("exit_on_finish").lower() == "true",
                           "delay_compensation": float(lc("delay_compensation")),
                           "log_dir": log_dir,
@@ -119,6 +119,7 @@ def generate_launch_description():
         DeclareLaunchArgument("rviz", default_value="true"),
         DeclareLaunchArgument("exit_on_finish", default_value="false"),
         DeclareLaunchArgument("run_name", default_value=""),
+        DeclareLaunchArgument("notes", default_value="", description="free text saved with the run log"),
         DeclareLaunchArgument("log_dir", default_value="~/tb3_mpc_logs/sim"),
         DeclareLaunchArgument("evaluate", default_value="false",
                               description="log /ground_truth in the controller CSV and LiDAR detection accuracy"),

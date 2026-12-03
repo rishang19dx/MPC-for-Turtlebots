@@ -81,7 +81,7 @@ already in them, and asks for Enter before anything moves the robot. To do it by
    `-> set delay_compensation:=...`.
 
     ```bash
-    python3 experiments/hw_step_test.py --v 0.15 --duration 3 --ns robot1 --topic /robot1/cmd_vel_safe --out results/step_test_robot1.csv
+    python3 experiments/hw_step_test.py --v 0.15 --duration 3 --ns robot1 --topic /robot1/cmd_vel_safe --out results/hardware/robot1/step_$(date +%Y%m%d_%H%M%S).csv
     ```
 
 5. **Run.** Place the robot at the start of the trajectory (the reference is anchored at its pose
@@ -95,7 +95,45 @@ already in them, and asks for Enter before anything moves the robot. To do it by
     Baseline with the safety filter: `controller:=smc safety_filter:=true`. Without obstacles:
     `use_obstacles:=false`.
 
-Logs: `~/tb3_mpc_logs/real/<date>_<time>_<run_name>.csv` on the laptop.
+Logs: `~/tb3_mpc_logs/real/<date>_<time>_<run_name>.csv` on the laptop, with a `.json` next to it holding
+every setting of the run, the code version and the notes typed at launch (`notes:="..."`; the session
+script and the dashboard ask for them).
+
+After a session, document the runs:
+
+```bash
+python3 experiments/analyze_hardware.py robot1      # or robot2
+```
+
+This copies the new logs into `results/hardware/<robot>/`, updates the table and figures, and rewrites
+[results/hardware/RUN_LOG.md](../results/hardware/RUN_LOG.md), which lists every run and step test.
+Add what you saw (obstacles moved, odd behaviour) to `results/hardware/run_notes.yaml` under the log's
+file name and run it again. Step tests are saved as `results/hardware/<robot>/step_<date>_<time>.csv`.
+
+## Dashboard (browser): watch and drive runs from one page
+
+Start the relay on the robot as above (the ROBOT window of `tb4_session.sh`; close its LAPTOP
+window, or just don't start a run there), then on the laptop:
+
+```bash
+experiments/dashboard.sh robot1          # or robot2; sim for a headless Gazebo run; opens http://localhost:8765
+```
+
+| Area | What it shows / does |
+|---|---|
+| Header | battery, odom and scan rates, whether the relay on the robot is up, controller state |
+| Map | top-down odom frame: reference (dashed), driven path, NMPC prediction, LiDAR scan, inflated obstacles; drag to pan, wheel to zoom, *fit* / *follow* |
+| Plots | last 30 s of tracking error, solve time against the 80 ms cap (red dots: solver fallbacks), v and ω |
+| Run | controller, reference preset or JSON, delay compensation, obstacles / CBF-QP filter / RViz; Start and Stop (Stop = Ctrl-C to the launch, so the controller sends a zero command); step test |
+| E-STOP | big button or the space bar; publishes `/estop` (relay and controller latch it until the next run) |
+| Past runs | this robot's logs with RMSE, max error, solve times and solver failures |
+
+Runs are child processes of the dashboard: closing it (Ctrl-C) stops the run. The relay stays in its
+own SSH window because it needs the robot password.
+
+RViz (`rviz:=true`, or the RViz box in the dashboard) shows the same layers. To see the 3D TurtleBot 4
+there instead of only the odometry arrow, install its meshes once:
+`sudo apt install ros-humble-turtlebot4-description ros-humble-irobot-create-description`.
 
 ## TurtleBot 4 specifics handled in code
 

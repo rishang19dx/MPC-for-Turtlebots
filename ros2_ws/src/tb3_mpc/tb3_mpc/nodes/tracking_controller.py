@@ -20,6 +20,8 @@ import csv
 import json
 import math
 import os
+import socket
+import subprocess
 import threading
 import time
 from collections import deque
@@ -80,6 +82,7 @@ class TrackingController(Node):
         p("log_dir", os.path.expanduser("~/tb3_mpc_logs"))
         p("ground_truth_topic", "")             # sim only, e.g. /ground_truth (p3d); logged, never used for control
         p("run_name", "")
+        p("notes", "")                          # free text, saved in the run's .json sidecar
         g = lambda n: self.get_parameter(n).value  # noqa: E731
 
         self.ctrl_name = g("controller")
@@ -160,6 +163,7 @@ class TrackingController(Node):
                            "solve_ms", "success", "fallback", "n_obs", "min_clearance", "odom_age",
                            "state", "gt_x", "gt_y", "gt_th"])
         self.get_logger().info(f"logging to {self.csv_path}")
+        self.write_meta(start=datetime.now().isoformat(timespec="seconds"))
 
     # ------------------------------------------------------------ callbacks
     def now(self) -> float:
@@ -339,6 +343,32 @@ class TrackingController(Node):
             a = np.array(self.actual_xy)
             self.act_pub.publish(make_path(a[:, 0], a[:, 1], a[:, 2], "odom", stamp))
 
+    def write_meta(self, **extra):
+        """Sidecar <log>.json: every parameter of the run plus start/end info, so each run documents itself."""
+        path = os.path.splitext(self.csv_path)[0] + ".json"
+        meta = getattr(self, "meta", None)
+        if meta is None:
+            here = os.path.dirname(os.path.realpath(__file__))
+            try:
+                commit = subprocess.run(["git", "-C", here, "rev-parse", "--short", "HEAD"], capture_output=True,
+                                        text=True, timeout=2).stdout.strip()
+                dirty = bool(subprocess.run(["git", "-C", here, "status", "--porcelain", "--untracked-files=no"],
+                                            capture_output=True, text=True, timeout=2).stdout.strip())
+            except Exception:  # noqa: BLE001
+                commit, dirty = "", False
+            meta = self.meta = {
+                "log": os.path.basename(self.csv_path), "host": socket.gethostname(),
+                "git_commit": commit + ("+dirty" if dirty else ""),
+                "parameters": {n: (list(v.value) if isinstance(v.value, (list, tuple)) or hasattr(v.value, "tolist")
+                                   else v.value) for n, v in sorted(self._parameters.items())},
+            }
+        meta.update(extra)
+        try:
+            with open(path, "w") as f:
+                json.dump(meta, f, indent=1, default=str)
+        except OSError as e:
+            self.get_logger().warn(f"could not write {path}: {e}")
+
     def close(self):
         try:
             for _ in range(3):
@@ -346,6 +376,8 @@ class TrackingController(Node):
                 time.sleep(0.02)
         finally:
             self.csv_file.close()
+            self.write_meta(end=datetime.now().isoformat(timespec="seconds"), final_state=self.state,
+                            ticks=len(self.actual_xy))
 
 
 def main(args=None):

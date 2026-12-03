@@ -45,12 +45,14 @@ def launch_setup(context, *args, **kwargs):
                  "reference": lc("reference"), "ref_offset": offset,
                  "use_obstacles": use_obstacles, "cmd_vel_topic": f"/{ns}/cmd_vel_safe" if ns else "/cmd_vel_safe",   # per robot: two TB4s never cross
                  "delay_compensation": float(lc("delay_compensation")),
-                 "run_name": lc("run_name"), "log_dir": os.path.expanduser(lc("log_dir")),
+                 "run_name": lc("run_name"), "notes": lc("notes"), "log_dir": os.path.expanduser(lc("log_dir")),
                  "start_delay": 3.0, "robot_model": robot, "proximity_stop_distance": prox,
                  "robot_frame": base, "self_filter_range": self_filter,
              }], remappings=remap),
+        # robot_description too, so RViz draws the robot (TB4 meshes: ros-humble-turtlebot4-description)
         Node(package="rviz2", executable="rviz2", arguments=["-d", os.path.join(pkg, "rviz", "tb3_mpc.rviz")],
-             remappings=remap, condition=IfCondition(lc("rviz"))),
+             remappings=remap + ([("/robot_description", f"/{ns}/robot_description")] if ns else []),
+             condition=IfCondition(lc("rviz"))),
     ]
 
 
@@ -67,6 +69,7 @@ def generate_launch_description():
                               description="s; set from the measured step-response dead time"),
         DeclareLaunchArgument("rviz", default_value="true"),
         DeclareLaunchArgument("run_name", default_value=""),
+        DeclareLaunchArgument("notes", default_value="", description="free text saved with the run log"),
         DeclareLaunchArgument("log_dir", default_value="~/tb3_mpc_logs/real"),
         OpaqueFunction(function=launch_setup),
     ])

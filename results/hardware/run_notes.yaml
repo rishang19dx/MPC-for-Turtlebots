@@ -1,0 +1,40 @@
+# Hand-written notes per hardware run, keyed by log file name; merged into RUN_LOG.md by
+# experiments/analyze_hardware.py. Runs from 2026-12-03 on also save their settings and the
+# notes typed at launch in a <log>.json sidecar next to the CSV; add observations here afterwards.
+#   <log file>:
+#     notes: what happened, what was different
+#     settings: settings not in the sidecar (older runs)
+
+20261201_184320_tb4_fig8_nmpc_184210.csv:
+  settings: "delay_compensation not recorded (launched by hand, before the session script asked)"
+  notes: >-
+    First lap on robot1. Tracked the reference to about 10 mm for 54 s, then detoured around a
+    LiDAR obstacle on the final segment (clearance below zero) and ended 0.67 m from the reference
+    end point.
+
+20261201_193603_tb4_fig8_nmpc_193506.csv:
+  settings: "delay_compensation not recorded"
+  notes: >-
+    Weaved around the reference for the whole lap with turn rates at the 1.9 rad/s limit; cause not
+    established. Candidates: obstacle constraints switching on and off, and unverified laptop-robot
+    clock synchronisation (odometry age 46 ms median).
+
+20261201_193927_tb4_fig8_nmpc_193837.csv:
+  settings: "delay_compensation not recorded"
+  notes: >-
+    Solver ran at its 80 ms wall-time cap from the start (175 failures). From 48 s the fallback braked
+    and the cold-started solver never recovered; same failure as Gazebo seed 6. Step test just before
+    (step_20261201_193900.csv) peaked at 0.161 m/s for a 0.15 m/s command.
+
+20261201_200906_robot1_fig8_nmpc_200828.csv:
+  settings: "delay_compensation not recorded (tb4_session.sh prompt, default 0.15 s)"
+  notes: >-
+    First run through experiments/tb4_session.sh. Clean lap: 4.3 mm RMSE against odometry, 9.2 ms
+    median solve, no solver failure.
+
+20261203_133627_robot1_fig8_nmpc_133528.csv:
+  settings: "delay_compensation not recorded (tb4_session.sh prompt, default 0.15 s)"
+  notes: >-
+    Clean lap (5.6 mm RMSE), but solves were about 6x slower than on 1 Dec (median 56 ms, p95 81 ms)
+    and 4 ticks fell back to the previous plan; no brake. Cause not found: no leftover ROS or Gazebo
+    processes and a normal power profile afterwards. Close to the solver-cap failure of the 19:39 run.

@@ -17,6 +17,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RUN="${2:-${NS}_fig8_nmpc_$(date +%H%M%S)}"
 SSH_OPTS="-o ControlMaster=auto -o ControlPath=/tmp/tb4-ssh-%r@%h -o ControlPersist=15m"
 ENV="cd '$ROOT'; source experiments/tb4_env.sh $NS"
+# VS Code installed as a snap leaks its own GTK/GSettings paths into its terminal, and gnome-terminal
+# then fails to open (exit 251, "schema ... does not contain a key named 'antialiasing'"). Clear them.
+gnome-terminal() {
+  env -u GTK_PATH -u GTK_EXE_PREFIX -u GIO_MODULE_DIR -u GSETTINGS_SCHEMA_DIR -u GTK_IM_MODULE_FILE \
+    XDG_DATA_DIRS="${XDG_DATA_DIRS_VSCODE_SNAP_ORIG:-$XDG_DATA_DIRS}" gnome-terminal "$@"
+}
 RELAY="python3 ~/cmd_vel_relay.py --ros-args -p in_topic:=/$NS/cmd_vel_safe -p out_topic:=/$NS/cmd_vel"
 
 gnome-terminal --title="ROBOT relay ($NS, $IP)" -- bash -c "
@@ -49,9 +55,11 @@ echo '== waiting for the relay on the robot =='
 until ros2 node list 2>/dev/null | grep -q cmd_vel_relay; do sleep 2; done; echo 'relay is up'
 read -r -p 'Keep 1 m clear in front. STEP TEST (0.15 m/s for 3 s): press Enter to run, or type s then Enter to skip: ' ANS
 if [ \"\$ANS\" != s ]; then
-  python3 experiments/hw_step_test.py --v 0.15 --duration 3 --ns $NS --topic /$NS/cmd_vel_safe --out results/step_test_$NS.csv || true
+  mkdir -p results/hardware/$NS
+  python3 experiments/hw_step_test.py --v 0.15 --duration 3 --ns $NS --topic /$NS/cmd_vel_safe --out results/hardware/$NS/step_\$(date +%Y%m%d_%H%M%S).csv || true
 fi
 read -r -p 'delay_compensation to use [0.15]: ' DC; DC=\${DC:-0.15}
+read -r -p 'Notes for the run log (optional, e.g. obstacles moved, battery %): ' NOTES
 read -r -p 'Place the robot at the start pose. Press Enter to START the figure-8 run ($RUN): '
-ros2 launch tb3_mpc real.launch.py namespace:=$NS controller:=nmpc reference:='{\"type\": \"figure8\", \"a\": 0.8}' delay_compensation:=\$DC run_name:=$RUN
+ros2 launch tb3_mpc real.launch.py namespace:=$NS controller:=nmpc reference:='{\"type\": \"figure8\", \"a\": 0.8}' delay_compensation:=\$DC run_name:=$RUN notes:=\"\$NOTES\"
 exec bash"

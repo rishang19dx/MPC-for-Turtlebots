@@ -2,8 +2,10 @@
 """Summarise TurtleBot 4 hardware runs (controller CSV logs, one row per 10 Hz tick).
 
   python3 experiments/analyze_hardware.py robot1            # copies ~/tb3_mpc_logs/real/*.csv first
-Outputs: results/hardware/<robot>/  (log copies), results/tables/hardware_<robot>.md,
-         results/figures/hardware_<robot>.{pdf,png}
+Outputs: results/hardware/<robot>/  (log copies + .json settings sidecars), results/tables/hardware_<robot>.md,
+         results/figures/hardware_<robot>.{pdf,png}, and results/hardware/RUN_LOG.md, which documents
+         every hardware run and step test of every robot (settings, metrics, outcome, notes from
+         results/hardware/run_notes.yaml).
 
 Errors are relative to the robot's own odometry (what the controller sees). There is no ground
 truth on the hardware, so odometry drift is not included; compare the end pose with a tape
@@ -15,8 +17,12 @@ import shutil
 import sys
 from pathlib import Path
 
+import json
+from datetime import datetime
+
 import numpy as np
 import pandas as pd
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ros2_ws" / "src" / "tb3_mpc"))
@@ -49,7 +55,17 @@ def run_metrics(d: pd.DataFrame, t_ref: float) -> dict:
         "min_clearance_m": float(d.min_clearance.min()),
         "w_abs_max": float(d.w.abs().max()),
         "first_brake_s": float(stop.t.min()) if len(stop) else np.nan,
+        "final_brake_s": final_brake(d),
     }
+
+
+def final_brake(d: pd.DataFrame) -> float:
+    """Time from which every tick to the end of the log is a brake fallback (NaN if the run recovered)."""
+    fb = (d.fallback == "brake").to_numpy()
+    if not len(fb) or not fb[-1]:
+        return np.nan
+    ok = np.flatnonzero(~fb)
+    return float(d.t.iloc[ok[-1] + 1]) if len(ok) else float(d.t.iloc[0])
 
 
 def main():
@@ -60,9 +76,13 @@ def main():
     prefixes = (f"{robot}_",) + (("tb4_",) if robot == "robot1" else ())
     for f in sorted(LOGS.glob("*.csv")):
         name = f.name.split("_", 2)[2]
-        if name.startswith(prefixes) and not (out / f.name).exists():
-            shutil.copy2(f, out / f.name)
-    files = sorted(out.glob("*.csv"))
+        if name.startswith(prefixes):
+            if not (out / f.name).exists():
+                shutil.copy2(f, out / f.name)
+            side = f.with_suffix(".json")
+            if side.exists():   # rewritten at the end of the run, so refresh it
+                shutil.copy2(side, out / side.name)
+    files = sorted(out.glob("2*.csv"))   # run logs; step tests are step_*.csv
     if not files:
         sys.exit(f"no runs for {robot} in {LOGS}")
     t_ref = make_reference({"type": "figure8", "a": 0.8}).duration
@@ -70,7 +90,7 @@ def main():
     rows, runs = [], []
     for f in files:
         d = pd.read_csv(f)
-        stamp = f"{f.name[9:11]}:{f.name[11:13]}"
+        stamp = f"{int(f.name[6:8])}/{int(f.name[4:6])} {f.name[9:11]}:{f.name[11:13]}"
         r = {"run": stamp, **run_metrics(d, t_ref)}
         rows.append(r)
         runs.append((stamp, d))
@@ -78,7 +98,8 @@ def main():
     A.TAB.mkdir(parents=True, exist_ok=True)
     fmt = {"duration_s": "{:.1f}", "rmse_mm": "{:.1f}", "max_mm": "{:.0f}", "final_mm": "{:.0f}",
            "solve_med_ms": "{:.1f}", "solve_p95_ms": "{:.1f}", "solve_max_ms": "{:.0f}", "loop_dt_max_ms": "{:.0f}",
-           "odom_age_med_ms": "{:.0f}", "min_clearance_m": "{:.2f}", "w_abs_max": "{:.2f}", "first_brake_s": "{:.0f}"}
+           "odom_age_med_ms": "{:.0f}", "min_clearance_m": "{:.2f}", "w_abs_max": "{:.2f}", "first_brake_s": "{:.0f}",
+           "final_brake_s": "{:.0f}"}
     T = S.copy()
     for k, f_ in fmt.items():
         T[k] = T[k].map(lambda v, f_=f_: "-" if pd.isna(v) else f_.format(v))
@@ -155,5 +176,113 @@ def main():
                  "& min.\\ clear.\\ [m] & max $|\\omega|$ [rad/s]", rows_tex)
 
 
+# ---------------------------------------------------------------- run log (all robots)
+def outcome(m: dict) -> str:
+    if not np.isnan(m["final_brake_s"]):
+        s = f"solver-cap brake from {m['final_brake_s']:.1f} s, did not recover"
+    elif m["rmse_mm"] < 20:
+        s = "clean lap"
+    elif m["final_mm"] > 300:
+        s = f"ended {m['final_mm'] / 1e3:.2f} m off the reference"
+    else:
+        s = "large tracking error"
+    extra = []
+    if m["solver_failures"]:
+        extra.append(f"{m['solver_failures']} solver fallbacks")
+    if m["solve_med_ms"] > 40:
+        extra.append(f"slow solves (median {m['solve_med_ms']:.0f} ms)")
+    return s + ("; " + ", ".join(extra) if extra else "")
+
+
+def write_run_log():
+    hw = ROOT / "results" / "hardware"
+    notes = yaml.safe_load((hw / "run_notes.yaml").read_text()) if (hw / "run_notes.yaml").exists() else {}
+    notes = notes or {}
+    runs, steps = [], []
+    for rdir in sorted(p for p in hw.iterdir() if p.is_dir()):
+        for f in sorted(rdir.glob("2*.csv")):
+            d = pd.read_csv(f)
+            side = f.with_suffix(".json")
+            meta = json.loads(side.read_text()) if side.exists() else {}
+            par = meta.get("parameters", {})
+            ref = json.loads(par["reference"]) if "reference" in par else (
+                {"type": "figure8", "a": 0.8} if "fig8" in f.name else {"type": "?"})
+            t_ref = make_reference(ref).duration if ref.get("type") != "?" else float(d.t.max())
+            m = run_metrics(d, t_ref) if len(d) > 60 else None
+            when = datetime.strptime(f.name[:15], "%Y%m%d_%H%M%S")
+            runs.append(dict(f=f, robot=rdir.name, when=when, meta=meta, par=par, ref=ref, m=m,
+                             ctrl=par.get("controller", f.stem.split("_")[-2]), n=notes.get(f.name, {})))
+        for f in sorted(rdir.glob("step_*.csv")):
+            d = pd.read_csv(f)
+            moving = d[d.v > 0.05]
+            steps.append(dict(f=f, robot=rdir.name, when=datetime.strptime(f.stem[5:], "%Y%m%d_%H%M%S"),
+                              peak=d.v.max(), plateau=moving.v.median() if len(moving) else np.nan,
+                              n=notes.get(f.name, {})))
+    runs.sort(key=lambda r: r["when"])
+    steps.sort(key=lambda r: r["when"])
+
+    def ref_s(r):
+        return ", ".join(f"{k} {v}" for k, v in r.items() if k != "type") and \
+            f"{r['type']} ({', '.join(f'{k} = {v}' for k, v in r.items() if k != 'type')})" or r["type"]
+
+    L = ["# Hardware run log", "",
+         "Every TurtleBot 4 run and step test, generated by `experiments/analyze_hardware.py` from the logs in "
+         "this folder. Do not edit by hand: observations go in [run_notes.yaml](run_notes.yaml), and runs from "
+         "2026-12-03 on also carry their settings and launch notes in the `.json` next to each log.", "",
+         "Errors are relative to the robot's own odometry (no ground truth); RMSE and max over t in "
+         f"[{TRANSIENT:.0f} s, end of reference].", "",
+         "| # | date | robot | controller | reference | delay comp. | RMSE [mm] | max [mm] | final [mm] "
+         "| solve med / p95 [ms] | fallbacks | outcome |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for i, r in enumerate(runs, 1):
+        m, dc = r["m"], r["par"].get("delay_compensation")
+        dc_s = f"{dc:.2f} s" if dc is not None else "n/r"
+        if m is None:
+            L.append(f"| {i} | {r['when']:%Y-%m-%d %H:%M} | {r['robot']} | {r['ctrl']} | {ref_s(r['ref'])} | {dc_s} "
+                     "| – | – | – | – | – | too short to score |")
+            continue
+        L.append(f"| {i} | {r['when']:%Y-%m-%d %H:%M} | {r['robot']} | {r['ctrl']} | {ref_s(r['ref'])} | {dc_s} "
+                 f"| {m['rmse_mm']:.1f} | {m['max_mm']:.0f} | {m['final_mm']:.0f} "
+                 f"| {m['solve_med_ms']:.1f} / {m['solve_p95_ms']:.1f} | {m['solver_failures']} "
+                 f"| {outcome(m)} |")
+    L += ["", "n/r: not recorded (runs before the settings sidecar existed).", ""]
+    for i, r in enumerate(runs, 1):
+        m, par, meta = r["m"], r["par"], r["meta"]
+        L += [f"## {i}. {r['when']:%Y-%m-%d %H:%M} · {r['robot']} · {r['ctrl']} · {ref_s(r['ref'])}", "",
+              f"- Log: [{r['robot']}/{r['f'].name}]({r['robot']}/{r['f'].name})"
+              + (f" · settings: [{r['f'].with_suffix('.json').name}]({r['robot']}/{r['f'].with_suffix('.json').name})"
+                 if meta else "")]
+        if par:
+            keys = ["controller", "reference", "delay_compensation", "use_obstacles", "safety_filter", "robot_model",
+                    "cmd_vel_topic", "proximity_stop_distance", "self_filter_range"]
+            L.append("- Settings: " + ", ".join(f"`{k}={par[k]}`" for k in keys if k in par)
+                     + (f", code `{meta['git_commit']}`" if meta.get("git_commit") else ""))
+            if meta.get("end"):
+                L.append(f"- Ended {meta['end'][11:]} in state `{meta.get('final_state', '?')}`")
+        elif r["n"].get("settings"):
+            L.append(f"- Settings: {r['n']['settings']}")
+        if m:
+            L.append(f"- Result: {outcome(m)}. RMSE {m['rmse_mm']:.1f} mm, max {m['max_mm']:.0f} mm, final "
+                     f"{m['final_mm']:.0f} mm; solve median {m['solve_med_ms']:.1f} ms, p95 {m['solve_p95_ms']:.1f} ms, "
+                     f"max {m['solve_max_ms']:.0f} ms; {m['solver_failures']} solver fallbacks, {m['brake_ticks']} brake "
+                     f"ticks; min clearance {m['min_clearance_m']:.2f} m; max |w| {m['w_abs_max']:.2f} rad/s; "
+                     f"odometry age median {m['odom_age_med_ms']:.0f} ms; duration {m['duration_s']:.0f} s.")
+        if par.get("notes"):
+            L.append(f"- Notes at launch: {par['notes']}")
+        if r["n"].get("notes"):
+            L.append(f"- Notes: {r['n']['notes']}")
+        L.append("")
+    if steps:
+        L += ["## Step tests", "", "0.15 m/s forward command for 3 s (`experiments/hw_step_test.py`); speed from odometry.", "",
+              "| date | robot | file | peak v [m/s] | plateau median v [m/s] | notes |", "|---|---|---|---|---|---|"]
+        for s_ in steps:
+            L.append(f"| {s_['when']:%Y-%m-%d %H:%M} | {s_['robot']} | [{s_['f'].name}]({s_['robot']}/{s_['f'].name}) "
+                     f"| {s_['peak']:.3f} | {s_['plateau']:.3f} | {s_['n'].get('notes', '')} |")
+        L.append("")
+    (hw / "RUN_LOG.md").write_text("\n".join(L))
+    print(f"wrote {hw / 'RUN_LOG.md'} ({len(runs)} runs, {len(steps)} step tests)")
+
+
 if __name__ == "__main__":
     main()
+    write_run_log()
